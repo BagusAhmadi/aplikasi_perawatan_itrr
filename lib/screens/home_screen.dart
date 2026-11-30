@@ -17,6 +17,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _selectedSSK;
   String? _selectedJenis;
 
+  // Variabel untuk mendeteksi double back
+  DateTime? _lastBackPressTime;
+
   @override
   Widget build(BuildContext context) {
     bool isFormComplete = _selectedInstalasi != null &&
@@ -28,193 +31,220 @@ class _HomeScreenState extends State<HomeScreen> {
         ? 'gedung 11' 
         : 'gedung 13';
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F6FA),
-      // ==========================================
-      // SIDEBAR (DRAWER)
-      // ==========================================
-      drawer: Drawer(
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            const DrawerHeader(
-              decoration: BoxDecoration(color: Color(0xFF3F51B5)),
-              child: Text(
-                'Menu Utama',
-                style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+    // ==========================================
+    // POP SCOPE: LOGIKA TEKAN 2X UNTUK KELUAR
+    // ==========================================
+    return PopScope(
+      canPop: false, // Mencegah aplikasi tertutup otomatis
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+
+        final now = DateTime.now();
+        // Jika belum pernah menekan back, atau sudah lewat 2 detik dari tekanan terakhir
+        if (_lastBackPressTime == null || 
+            now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
+          
+          _lastBackPressTime = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Tekan sekali lagi untuk keluar'),
+              duration: Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating, // Tampil melayang
+            ),
+          );
+        } else {
+          // Jika ditekan lagi dalam waktu kurang dari 2 detik, keluar dari aplikasi
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F6FA),
+        // ==========================================
+        // SIDEBAR (DRAWER)
+        // ==========================================
+        drawer: Drawer(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              const DrawerHeader(
+                decoration: BoxDecoration(color: Color(0xFF3F51B5)),
+                child: Text(
+                  'Menu Utama',
+                  style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                ),
               ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.home),
-              title: const Text('Pengisian'),
-              selected: true, // Selalu aktif karena kita ada di halaman ini
-              selectedTileColor: const Color(0xFFE8EAF6),
-              selectedColor: const Color(0xFF3F51B5),
-              onTap: () {
-                Navigator.pop(context); // Hanya tutup drawer
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: const Text('Riwayat Semua Perawatan'),
-              onTap: () {
-                Navigator.pop(context); // Tutup sidebar
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const GlobalRiwayatScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.print),
-              title: const Text('Cetak Tabel Kosong'),
-              onTap: () {
-                Navigator.pop(context); // Tutup sidebar
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const CetakBlankoScreen(),
-                  ),
-                );
-              },
-            ),
-          ],
+              ListTile(
+                leading: const Icon(Icons.home),
+                title: const Text('Pengisian'),
+                selected: true,
+                selectedTileColor: const Color(0xFFE8EAF6),
+                selectedColor: const Color(0xFF3F51B5),
+                onTap: () {
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: const Text('Riwayat Semua Perawatan'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const GlobalRiwayatScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.print),
+                title: const Text('Cetak Tabel Kosong'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CetakBlankoScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
-      ),
-      // ==========================================
-      // APPBAR
-      // ==========================================
-      appBar: AppBar(
-        title: const Text('Aplikasi Perawatan'),
-        backgroundColor: const Color(0xFF3F51B5),
-        foregroundColor: Colors.white,
-      ),
-      // ==========================================
-      // ISI HALAMAN (FORM PENGISIAN)
-      // ==========================================
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildLabel('Pilih Instalasi / Kawasan'),
-                  _buildDropdown(
-                    hint: '-- Pilih Instalasi --',
-                    value: _selectedInstalasi,
-                    items: ['ITRR'],
-                    enabled: true,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedInstalasi = val;
-                        _selectedPeriode = null;
-                        _selectedSSK = null;
-                        _selectedJenis = null;
-                      });
-                    },
-                  ),
+        // ==========================================
+        // APPBAR
+        // ==========================================
+        appBar: AppBar(
+          title: const Text('Aplikasi Perawatan'),
+          backgroundColor: const Color(0xFF3F51B5),
+          foregroundColor: Colors.white,
+        ),
+        // ==========================================
+        // ISI HALAMAN (FORM PENGISIAN)
+        // ==========================================
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildLabel('Pilih Instalasi / Kawasan'),
+                    _buildDropdown(
+                      hint: '-- Pilih Instalasi --',
+                      value: _selectedInstalasi,
+                      items: ['ITRR'],
+                      enabled: true,
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedInstalasi = val;
+                          _selectedPeriode = null;
+                          _selectedSSK = null;
+                          _selectedJenis = null;
+                        });
+                      },
+                    ),
 
-                  _buildLabel('Periode'),
-                  _buildDropdown(
-                    hint: _selectedInstalasi == null ? '-- Pilih Instalasi Dulu --' : '-- Pilih Periode --',
-                    value: _selectedPeriode,
-                    items: _selectedInstalasi != null ? ['1 Mingguan'] : [],
-                    enabled: _selectedInstalasi != null,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedPeriode = val;
-                        _selectedSSK = null;
-                        _selectedJenis = null;
-                      });
-                    },
-                  ),
+                    _buildLabel('Periode'),
+                    _buildDropdown(
+                      hint: _selectedInstalasi == null ? '-- Pilih Instalasi Dulu --' : '-- Pilih Periode --',
+                      value: _selectedPeriode,
+                      items: _selectedInstalasi != null ? ['1 Mingguan'] : [],
+                      enabled: _selectedInstalasi != null,
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedPeriode = val;
+                          _selectedSSK = null;
+                          _selectedJenis = null;
+                        });
+                      },
+                    ),
 
-                  _buildLabel('SSK'),
-                  _buildDropdown(
-                    hint: _selectedPeriode == null ? '-- Pilih Periode Dulu --' : '-- Pilih SSK --',
-                    value: _selectedSSK,
-                    items: _selectedPeriode != null 
-                        ? [
-                            'Sistem Catudaya Listrik Emergency GD 11',
-                            'Sistem Catudaya Listrik Emergency GD 13'
-                          ] 
-                        : [],
-                    enabled: _selectedPeriode != null,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedSSK = val;
-                        _selectedJenis = null;
-                      });
-                    },
-                  ),
+                    _buildLabel('SSK'),
+                    _buildDropdown(
+                      hint: _selectedPeriode == null ? '-- Pilih Periode Dulu --' : '-- Pilih SSK --',
+                      value: _selectedSSK,
+                      items: _selectedPeriode != null 
+                          ? [
+                              'Sistem Catudaya Listrik Emergency GD 11',
+                              'Sistem Catudaya Listrik Emergency GD 13'
+                            ] 
+                          : [],
+                      enabled: _selectedPeriode != null,
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedSSK = val;
+                          _selectedJenis = null;
+                        });
+                      },
+                    ),
 
-                  _buildLabel('Jenis Pengujian / Perawatan'),
-                  _buildDropdown(
-                    hint: _selectedSSK == null ? '-- Pilih SSK Dulu --' : '-- Pilih Jenis Pengujian --',
-                    value: _selectedJenis,
-                    items: _selectedSSK != null ? ['Uji running tanpa beban 15 menit'] : [],
-                    enabled: _selectedSSK != null,
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedJenis = val;
-                      });
-                    },
-                  ),
+                    _buildLabel('Jenis Pengujian / Perawatan'),
+                    _buildDropdown(
+                      hint: _selectedSSK == null ? '-- Pilih SSK Dulu --' : '-- Pilih Jenis Pengujian --',
+                      value: _selectedJenis,
+                      items: _selectedSSK != null ? ['Uji running tanpa beban 15 menit'] : [],
+                      enabled: _selectedSSK != null,
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedJenis = val;
+                        });
+                      },
+                    ),
 
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
-                  ElevatedButton(
-                    onPressed: isFormComplete
-                        ? () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => GensetLayout(
-                                  gedungSSK: gedungTerpilih,
+                    ElevatedButton(
+                      onPressed: isFormComplete
+                          ? () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => GensetLayout(
+                                    gedungSSK: gedungTerpilih,
+                                  ),
                                 ),
-                              ),
-                            ).then((_) {
-                              // RESET FORM SETELAH KEMBALI DARI HALAMAN PENGUJIAN
-                              setState(() {
-                                _selectedInstalasi = null;
-                                _selectedPeriode = null;
-                                _selectedSSK = null;
-                                _selectedJenis = null;
+                              ).then((_) {
+                                // Reset form setelah kembali dari halaman pengujian
+                                setState(() {
+                                  _selectedInstalasi = null;
+                                  _selectedPeriode = null;
+                                  _selectedSSK = null;
+                                  _selectedJenis = null;
+                                });
                               });
-                            });
-                          }
-                        : null,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3F51B5),
-                      disabledBackgroundColor: const Color(0xFFB0BEC5),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      elevation: isFormComplete ? 4 : 0,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Text(
-                          'Buka Form Pengujian',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                            }
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3F51B5),
+                        disabledBackgroundColor: const Color(0xFFB0BEC5),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_ios, size: 16),
-                      ],
+                        elevation: isFormComplete ? 4 : 0,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: const [
+                          Text(
+                            'Buka Form Pengujian',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(Icons.arrow_forward_ios, size: 16),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
