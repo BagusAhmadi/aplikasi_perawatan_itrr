@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // <-- Import ini untuk SystemNavigator
 import 'genset/genset_layout.dart';
 import 'global_riwayat_screen.dart';
 import 'cetak_blanko_screen.dart';
@@ -35,7 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // POP SCOPE: LOGIKA TEKAN 2X UNTUK KELUAR
     // ==========================================
     return PopScope(
-      canPop: false, // Mencegah aplikasi tertutup otomatis
+      canPop: false, // Mencegah aplikasi tertutup otomatis saat back ditekan 1x
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
 
@@ -49,12 +50,12 @@ class _HomeScreenState extends State<HomeScreen> {
             const SnackBar(
               content: Text('Tekan sekali lagi untuk keluar'),
               duration: Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating, // Tampil melayang
+              behavior: SnackBarBehavior.floating,
             ),
           );
         } else {
-          // Jika ditekan lagi dalam waktu kurang dari 2 detik, keluar dari aplikasi
-          Navigator.of(context).pop();
+          // Paksa sistem Android untuk menutup aplikasi
+          SystemNavigator.pop(); 
         }
       },
       child: Scaffold(
@@ -76,18 +77,18 @@ class _HomeScreenState extends State<HomeScreen> {
               ListTile(
                 leading: const Icon(Icons.home),
                 title: const Text('Pengisian'),
-                selected: true,
+                selected: true, // Selalu aktif karena kita ada di halaman ini
                 selectedTileColor: const Color(0xFFE8EAF6),
                 selectedColor: const Color(0xFF3F51B5),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(context); // Hanya tutup drawer
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.history),
                 title: const Text('Riwayat Semua Perawatan'),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(context); // Tutup sidebar
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (context) => const GlobalRiwayatScreen()),
@@ -98,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 leading: const Icon(Icons.print),
                 title: const Text('Cetak Tabel Kosong'),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(context); // Tutup sidebar
                   Navigator.push(
                     context,
                     MaterialPageRoute(
