@@ -130,7 +130,7 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
               _buildDropdown(
                 hint: _selectedInstalasi == null ? '-- Pilih Instalasi Dulu --' : '-- Pilih Periode --',
                 value: _selectedPeriode,
-                items: _selectedInstalasi != null ? ['1 Mingguan'] : [],
+                items: _selectedInstalasi != null ? ['1 Mingguan', '1 Bulanan'] : [],
                 enabled: _selectedInstalasi != null,
                 onChanged: (val) {
                   setState(() {
@@ -147,10 +147,14 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
                 hint: _selectedPeriode == null ? '-- Pilih Periode Dulu --' : '-- Pilih SSK --',
                 value: _selectedSSK,
                 items: _selectedPeriode != null
-                    ? [
-                        'Sistem Catudaya Listrik Emergency GD 11',
-                        'Sistem Catudaya Listrik Emergency GD 13'
-                      ]
+                    ? (_selectedPeriode == '1 Mingguan'
+                        ? [
+                            'Sistem Catudaya Listrik Emergency GD 11',
+                            'Sistem Catudaya Listrik Emergency GD 13'
+                          ]
+                        : [
+                            'Fume Hood Gedung 13'
+                          ])
                     : [],
                 enabled: _selectedPeriode != null,
                 onChanged: (val) {
@@ -166,7 +170,12 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
               _buildDropdown(
                 hint: _selectedSSK == null ? '-- Pilih SSK Dulu --' : '-- Pilih Jenis Pengujian --',
                 value: _selectedJenis,
-                items: _selectedSSK != null ? ['Uji running tanpa beban 15 menit'] : [],
+                // PERBAIKAN: Menambahkan tanda seru (!) pada _selectedSSK
+                items: _selectedSSK != null
+                    ? (_selectedSSK!.contains('Fume Hood')
+                        ? ['Laju aliran udara']
+                        : ['Uji running tanpa beban 15 menit'])
+                    : [],
                 enabled: _selectedSSK != null,
                 onChanged: (val) {
                   setState(() {
@@ -181,35 +190,36 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
               ElevatedButton(
                 onPressed: (isFormComplete && !_isLoading)
                     ? () async {
-                        setState(() => _isLoading = true);
-                        
-                        // Tentukan gedung dari SSK yang dipilih
-                        String gedung = _selectedSSK!.contains('GD 11') ? 'Gedung 11' : 'Gedung 13';
+                        // PERBAIKAN: Menambahkan tanda seru (!) pada _selectedSSK
+                        if (_selectedJenis == 'Uji running tanpa beban 15 menit') {
+                          setState(() => _isLoading = true);
+                          
+                          String gedung = _selectedSSK!.contains('GD 11') ? 'Gedung 11' : 'Gedung 13';
 
-                        try {
-                          // Buat PDF Kosong
-                          final pdfBytes = await PdfBlankoGenerator.buatBlanko(
-                            gedung: gedung,
-                          );
+                          try {
+                            final pdfBytes = await PdfBlankoGenerator.buatBlanko(gedung: gedung);
+                            if (!mounted) return;
+                            setState(() => _isLoading = false);
 
-                          if (!mounted) return;
-                          setState(() => _isLoading = false);
-
-                          // Buka Pratinjau PDF
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => PdfPreviewScreen(
-                                pdfBytes: pdfBytes,
-                                fileName: 'Tabel_Kosong_$gedung.pdf',
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => PdfPreviewScreen(
+                                  pdfBytes: pdfBytes,
+                                  fileName: 'Tabel_Kosong_$gedung.pdf',
+                                ),
                               ),
-                            ),
-                          );
-                        } catch (e) {
-                          if (!mounted) return;
-                          setState(() => _isLoading = false);
+                            );
+                          } catch (e) {
+                            if (!mounted) return;
+                            setState(() => _isLoading = false);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Gagal membuat PDF: $e'), backgroundColor: Colors.red),
+                            );
+                          }
+                        } else {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Gagal membuat PDF: $e'), backgroundColor: Colors.red),
+                            const SnackBar(content: Text('Fitur cetak blanko Fume Hood belum tersedia.'), backgroundColor: Colors.orange),
                           );
                         }
                       }

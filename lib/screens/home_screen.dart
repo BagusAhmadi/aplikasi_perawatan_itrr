@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'genset/genset_layout.dart';
+import 'fume_hood/fume_hood_layout.dart';
 import 'global_riwayat_screen.dart';
 import 'cetak_blanko_screen.dart';
-import '../widgets/global_widgets.dart'; // <-- IMPORT FILE GLOBAL
+import '../widgets/global_widgets.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -26,8 +27,29 @@ class _HomeScreenState extends State<HomeScreen> {
         _selectedSSK != null &&
         _selectedJenis != null;
 
-    String gedungTerpilih = _selectedSSK == 'Sistem Catudaya Listrik Emergency GD 11' 
-        ? 'gedung 11' : 'gedung 13';
+    // PERBAIKAN: Cek null sebelum menggunakan !
+    String gedungTerpilih = _selectedSSK == null 
+        ? '' 
+        : (_selectedSSK!.contains('GD 11') ? 'gedung 11' : 'gedung 13');
+
+    VoidCallback? onBukaForm;
+    if (isFormComplete) {
+      onBukaForm = () {
+        if (_selectedJenis == 'Uji running tanpa beban 15 menit') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => GensetLayout(gedungSSK: gedungTerpilih),
+            ),
+          ).then((_) => _resetForm());
+        } else if (_selectedJenis == 'Laju aliran udara') {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const FumeHoodLayout()),
+          ).then((_) => _resetForm());
+        }
+      };
+    }
 
     return PopScope(
       canPop: false,
@@ -91,7 +113,6 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // MENGGUNAKAN WIDGET GLOBAL
                 const GlobalFormLabel('Pilih Instalasi / Kawasan'),
                 GlobalDropdown(
                   hint: '-- Pilih Instalasi --',
@@ -110,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 GlobalDropdown(
                   hint: _selectedInstalasi == null ? '-- Pilih Instalasi Dulu --' : '-- Pilih Periode --',
                   value: _selectedPeriode,
-                  items: _selectedInstalasi != null ? const ['1 Mingguan'] : [],
+                  items: _selectedInstalasi != null ? const ['1 Mingguan', '1 Bulanan'] : [],
                   enabled: _selectedInstalasi != null,
                   onChanged: (val) => setState(() {
                     _selectedPeriode = val;
@@ -124,7 +145,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   hint: _selectedPeriode == null ? '-- Pilih Periode Dulu --' : '-- Pilih SSK --',
                   value: _selectedSSK,
                   items: _selectedPeriode != null 
-                      ? const ['Sistem Catudaya Listrik Emergency GD 11', 'Sistem Catudaya Listrik Emergency GD 13'] 
+                      ? (_selectedPeriode == '1 Mingguan' 
+                          ? const [
+                              'Sistem Catudaya Listrik Emergency GD 11', 
+                              'Sistem Catudaya Listrik Emergency GD 13'
+                            ]
+                          : const [
+                              'Fume Hood Gedung 13'
+                            ])
                       : [],
                   enabled: _selectedPeriode != null,
                   onChanged: (val) => setState(() {
@@ -137,7 +165,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 GlobalDropdown(
                   hint: _selectedSSK == null ? '-- Pilih SSK Dulu --' : '-- Pilih Jenis Pengujian --',
                   value: _selectedJenis,
-                  items: _selectedSSK != null ? const ['Uji running tanpa beban 15 menit'] : [],
+                  items: _selectedSSK != null 
+                      ? (_selectedSSK!.contains('Fume Hood')
+                          ? const ['Laju aliran udara']
+                          : const ['Uji running tanpa beban 15 menit'])
+                      : [],
                   enabled: _selectedSSK != null,
                   onChanged: (val) => setState(() => _selectedJenis = val),
                 ),
@@ -145,21 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 20),
 
                 ElevatedButton(
-                  onPressed: isFormComplete
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => GensetLayout(gedungSSK: gedungTerpilih)),
-                          ).then((_) {
-                            setState(() {
-                              _selectedInstalasi = null;
-                              _selectedPeriode = null;
-                              _selectedSSK = null;
-                              _selectedJenis = null;
-                            });
-                          });
-                        }
-                      : null,
+                  onPressed: onBukaForm,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF3F51B5),
                     disabledBackgroundColor: const Color(0xFFB0BEC5),
@@ -183,5 +201,14 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  void _resetForm() {
+    setState(() {
+      _selectedInstalasi = null;
+      _selectedPeriode = null;
+      _selectedSSK = null;
+      _selectedJenis = null;
+    });
   }
 }
