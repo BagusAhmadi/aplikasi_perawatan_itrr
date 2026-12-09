@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 11px;
+            margin: 0;
+            padding: 15px;
+        }
+        .kop-surat {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1.5px solid black;
+            margin-bottom: 15px;
+        }
+        .kop-surat td {
+            border: 1px solid black;
+            padding: 4px 8px;
+            vertical-align: middle;
+        }
+        .kop-logo { width: 80px; text-align: center; }
+        .kop-logo img { width: 60px; height: auto; }
+        .kop-tengah { text-align: center; }
+        .kop-tengah h3 { margin: 0; font-size: 12px; }
+        .kop-tengah h4 { margin: 2px 0; font-size: 11px; }
+        .kop-tengah p { margin: 2px 0; font-size: 11px; font-weight: bold; }
+        
+        .kop-kanan { width: 220px; padding: 0 !important; }
+        .kop-kanan table { width: 100%; border-collapse: collapse; }
+        .kop-kanan table td { border: none; border-bottom: 1px solid black; padding: 2px 4px; font-size: 9px; }
+        .kop-kanan table tr:last-child td { border-bottom: none; }
+
+        .info-tanggal { margin-bottom: 8px; font-size: 11px; }
+
+        .tabel-utama {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+        .tabel-utama th, .tabel-utama td {
+            border: 1px solid black;
+            padding: 3px 4px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .tabel-utama th { font-weight: bold; }
+
+        .tabel-petugas {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+            margin-top: 10px;
+        }
+        .tabel-petugas td {
+            border: 1px solid black;
+            padding: 3px 6px;
+            vertical-align: top;
+        }
+        .catatan-content { line-height: 1.3; }
+        .catatan-list { margin: 2px 0 0 15px; padding: 0; }
+    </style>
+</head>
+<body>
+
+    <!-- KOP SURAT -->
+    <table class="kop-surat">
+        <tr>
+            <td rowspan="3" class="kop-logo">
+                <!-- Gunakan path absolut atau base64 untuk logo jika di Android -->
+                <img src="file:///android_asset/flutter_assets/assets/logo.png" alt="Logo">
+            </td>
+            <td colspan="2" class="kop-tengah">
+                <h3>BADAN RISET DAN INOVASI NASIONAL</h3>
+                <h4>DIREKTORAT PENGELOLAAN FASILITAS</h4>
+                <h4>KETENAGANUKLIRAN</h4>
+            </td>
+            <td rowspan="2" class="kop-kanan">
+                <table>
+                    <tr><td style="width: 50px;">Nomor</td><td>: R 004-T.139/II.6.5/ITRR 1-V/IN 02 04/2024</td></tr>
+                    <tr><td>No, Edisi/Revisi</td><td>: 1/0</td></tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2" class="kop-tengah"><p>FORM PENGUJIAN FUME HOOD</p></td>
+        </tr>
+        <tr>
+            <td colspan="2" class="kop-tengah"></td>
+            <td class="kop-kanan">
+                <table>
+                    <tr><td style="width: 50px;">Tgl. Berlaku</td><td>: 25 Januari 2024</td></tr>
+                    <tr><td>Halaman</td><td>: 1 dari 1</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <!-- INFO TANGGAL -->
+    <div class="info-tanggal">
+        Hari / Tanggal : <strong>{{TANGGAL}}</strong>
+    </div>
+
+    <!-- TABEL UTAMA -->
+    <table class="tabel-utama">
+        <thead>
+            <tr>
+                <th rowspan="2" style="width: 25px;">NO.</th>
+                <th rowspan="2">NAMA RUANG</th>
+                <th rowspan="2">NAMA FUME HOOD</th>
+                <th colspan="3">PENGUKURAN FLOW (M/S)</th>
+                <th rowspan="2" style="width: 45px;">RATA-RATA</th>
+                <th rowspan="2" style="width: 55px;">Tekanan Medium Filter (Pa)</th>
+                <th rowspan="2" style="width: 100px;">KETERANGAN</th>
+            </tr>
+            <tr>
+                <th style="width: 30px;">1</th>
+                <th style="width: 30px;">2</th>
+                <th style="width: 30px;">3</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- RUANG 1 -->
+            <tr>
+                <td rowspan="2">1.</td>
+                <td rowspan="2">LAB. SENYAWA BERTANDA 13.01.12</td>
+                <td>FUME HOOD 1</td>
+                <td>{{FLOW_1_1}}</td>
+                <td>{{FLOW_1_2}}</td>
+                <td>{{FLOW_1_3}}</td>
+                <td>{{RATA_1}}</td>
+                <td>{{TEKANAN_1}}</td>
+                <td rowspan="2">{{KET_1}}</td>
+            </tr>
+            <tr>
+                <td>FUME HOOD 2</td>
+                <td>{{FLOW_2_1}}</td>
+                <td>{{FLOW_2_2}}</td>
+                <td>{{FLOW_2_3}}</td>
+                <td>{{RATA_2}}</td>
+                <td>{{TEKANAN_2}}</td>
+            </tr>
+            
+            <!-- RUANG 2 -->
+            <tr>
+                <td rowspan="1">2.</td>
+                <td rowspan="1">LAB. PREPARASI TARGET RI 13.01.10</td>
+                <td>FUME HOOD 3</td>
+                <td>{{FLOW_3_1}}</td>
+                <td>{{FLOW_3_2}}</td>
+                <td>{{FLOW_3_3}}</td>
+                <td>{{RATA_3}}</td>
+                <td>{{TEKANAN_3}}</td>
+                <td rowspan="1">{{KET_2}}</td>
+            </tr>
+
+            <!-- RUANG 3 -->
+            <tr>
+                <td rowspan="2">3.</td>
+                <td rowspan="2">LAB. PREPARASI HOTCELL 13.01.09</td>
+                <td>FUME HOOD 4</td>
+                <td>{{FLOW_4_1}}</td>
+                <td>{{FLOW_4_2}}</td>
+                <td>{{FLOW_4_3}}</td>
+                <td>{{RATA_4}}</td>
+                <td>{{TEKANAN_4}}</td>
+                <td rowspan="2">{{KET_3}}</td>
+            </tr>
+            <tr>
+                <td>FUME HOOD 5</td>
+                <td>{{FLOW_5_1}}</td>
+                <td>{{FLOW_5_2}}</td>
+                <td>{{FLOW_5_3}}</td>
+                <td>{{RATA_5}}</td>
+                <td>{{TEKANAN_5}}</td>
+            </tr>
+
+            <!-- RUANG 4 -->
+            <tr>
+                <td rowspan="1">4.</td>
+                <td rowspan="1">KENDALI MUTU AKTIF 13.01.08</td>
+                <td>FUME HOOD 6</td>
+                <td>{{FLOW_6_1}}</td>
+                <td>{{FLOW_6_2}}</td>
+                <td>{{FLOW_6_3}}</td>
+                <td>{{RATA_6}}</td>
+                <td>{{TEKANAN_6}}</td>
+                <td rowspan="1">{{KET_4}}</td>
+            </tr>
+
+            <!-- RUANG 5 -->
+            <tr>
+                <td rowspan="1">5.</td>
+                <td rowspan="1">GLOVE BOX 13.01.06</td>
+                <td>FUME HOOD 7</td>
+                <td>{{FLOW_7_1}}</td>
+                <td>{{FLOW_7_2}}</td>
+                <td>{{FLOW_7_3}}</td>
+                <td>{{RATA_7}}</td>
+                <td>{{TEKANAN_7}}</td>
+                <td rowspan="1">{{KET_5}}</td>
+            </tr>
+
+            <!-- RUANG 6 -->
+            <tr>
+                <td rowspan="2">6.</td>
+                <td rowspan="2">RUANG LAB. SINTESA 13.02.18</td>
+                <td>FUME HOOD 8</td>
+                <td>{{FLOW_8_1}}</td>
+                <td>{{FLOW_8_2}}</td>
+                <td>{{FLOW_8_3}}</td>
+                <td>{{RATA_8}}</td>
+                <td>{{TEKANAN_8}}</td>
+                <td rowspan="2">{{KET_6}}</td>
+            </tr>
+            <tr>
+                <td>FUME HOOD 9</td>
+                <td>{{FLOW_9_1}}</td>
+                <td>{{FLOW_9_2}}</td>
+                <td>{{FLOW_9_3}}</td>
+                <td>{{RATA_9}}</td>
+                <td>{{TEKANAN_9}}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- TABEL PETUGAS & CATATAN -->
+    <table class="tabel-petugas">
+        <tr>
+            <td style="width: 30%;"><strong>Petugas 1 :</strong></td>
+            <td style="width: 30%;">{{PETUGAS_1}}</td>
+            <td rowspan="4" class="catatan-content" style="width: 40%;">
+                <strong>Catatan :</strong><br>
+                Batas Kondisi Operasi :
+                <ul class="catatan-list">
+                    <li>Flow : &ge; 0.5 m/s</li>
+                    <li>Tekanan Medium Filter : &le; 350 Pa</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Petugas 2 :</strong></td>
+            <td>{{PETUGAS_2}}</td>
+        </tr>
+        <tr>
+            <td><strong>Petugas 3 :</strong></td>
+            <td>{{PETUGAS_3}}</td>
+        </tr>
+        <tr>
+            <td><strong>Koordinator Pelaksana Fungsi Operasi :</strong></td>
+            <td>{{KOORDINATOR}}</td>
+        </tr>
+    </table>
+
+</body>
+</html>

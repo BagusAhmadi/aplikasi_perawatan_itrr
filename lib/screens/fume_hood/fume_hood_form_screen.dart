@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../widgets/global_widgets.dart';
-import 'fume_hood_pdf_generator.dart';
-import '../genset/pdf_preview_screen.dart'; // Gunakan halaman preview yang sama
+import 'fume_hood_html_generator.dart'; // <-- Import generator HTML
+import '../genset/pdf_preview_screen.dart';
 
 class FumeHoodFormScreen extends StatefulWidget {
   const FumeHoodFormScreen({super.key});
@@ -111,12 +111,12 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
       dataIsian['petugas_2'] = _petugasControllers[1].text;
       dataIsian['petugas_3'] = _petugasControllers[2].text;
       dataIsian['koordinator'] = _koordinatorController.text;
+      dataIsian['tanggal'] = DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(_tanggalTerpilih);
 
-      // Generate PDF
-      final pdfBytes = await FumeHoodPdfGenerator.buatPdf(
-        tanggal: _tanggalTerpilih,
+      // Generate PDF dari HTML
+      final pdfBytes = await FumeHoodHtmlGenerator.generatePdf(
+        dataIsian: dataIsian.cast<String, String>(), 
         isBlanko: false,
-        dataIsian: dataIsian,
       );
 
       if (!mounted) return;

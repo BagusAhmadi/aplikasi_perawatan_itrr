@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'genset/pdf_blanko_generator.dart';
 import 'genset/pdf_preview_screen.dart';
-import 'fume_hood/fume_hood_pdf_generator.dart'; // <-- Import generator Fume Hood
+import 'fume_hood/fume_hood_html_generator.dart'; // <-- Import generator HTML Fume Hood
 import 'global_riwayat_screen.dart';
 
 class CetakBlankoScreen extends StatefulWidget {
@@ -208,9 +208,9 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
                               ),
                             );
                           } else if (_selectedJenis == 'Laju aliran udara') {
-                            // LOGIKA CETAK BLANKO FUME HOOD
-                            final pdfBytes = await FumeHoodPdfGenerator.buatPdf(
-                              tanggal: DateTime.now(),
+                            // LOGIKA CETAK BLANKO FUME HOOD (MENGGUNAKAN HTML GENERATOR)
+                            final pdfBytes = await FumeHoodHtmlGenerator.generatePdf(
+                              dataIsian: {}, // Kosongkan data untuk blanko
                               isBlanko: true, // Set mode blanko (kosongan)
                             );
 
