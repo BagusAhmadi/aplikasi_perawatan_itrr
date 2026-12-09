@@ -12,13 +12,12 @@ class FumeHoodPdfGenerator {
   }) async {
     final doc = pw.Document();
 
-    // 1. Memuat Font Times New Roman
+    // Memuat Font Times New Roman
     final fontData = await rootBundle.load('assets/fonts/TIMES.TTF');
     final ttf = pw.Font.ttf(fontData);
     
-    // 2. Tema Font Standar
     final theme = pw.ThemeData.withFont(base: ttf, bold: ttf);
-    final textStyle = pw.TextStyle(font: ttf, fontSize: 10); // Font size 10 untuk landscape
+    final textStyle = pw.TextStyle(font: ttf, fontSize: 10);
     final headerStyle = textStyle.copyWith(fontWeight: pw.FontWeight.bold);
 
     // Memuat Logo
@@ -28,10 +27,8 @@ class FumeHoodPdfGenerator {
       logoImage = pw.MemoryImage(logoData.buffer.asUint8List());
     } catch (e) {}
 
-    // Data Dummy untuk Blanko
     final data = dataIsian ?? {};
     
-    // List Ruangan untuk iterasi
     final List<Map<String, dynamic>> ruanganList = [
       {'nama': 'LAB. SENYAWA BERTANDA 13.01.12', 'fh': ['1', '2']},
       {'nama': 'LAB. PREPARASI TARGET RI 13.01.10', 'fh': ['3']},
@@ -43,16 +40,14 @@ class FumeHoodPdfGenerator {
 
     doc.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.a4.landscape, // KERTAS LANDSCAPE
-        margin: const pw.EdgeInsets.all(20), // Margin dikecilkan karena landscape
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: const pw.EdgeInsets.all(20),
         theme: theme,
         build: (pw.Context context) {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              // ==========================================
               // KOP SURAT
-              // ==========================================
               pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.center,
                 children: [
@@ -88,33 +83,69 @@ class FumeHoodPdfGenerator {
               pw.Table(
                 border: pw.TableBorder.all(color: PdfColors.black, width: 0.5),
                 columnWidths: {
-                  0: const pw.FixedColumnWidth(20),  // No
-                  1: const pw.FlexColumnWidth(2.5),  // Nama Ruang
-                  2: const pw.FlexColumnWidth(2.0),  // Nama FH
-                  3: const pw.FixedColumnWidth(35),  // Flow 1
-                  4: const pw.FixedColumnWidth(35),  // Flow 2
-                  5: const pw.FixedColumnWidth(35),  // Flow 3
-                  6: const pw.FixedColumnWidth(40),  // Rata
-                  7: const pw.FixedColumnWidth(45),  // Tekanan
-                  8: const pw.FlexColumnWidth(1.5),  // Ket
+                  0: const pw.FixedColumnWidth(20),  
+                  1: const pw.FlexColumnWidth(2.5),  
+                  2: const pw.FlexColumnWidth(2.0),  
+                  3: const pw.FixedColumnWidth(30),  
+                  4: const pw.FixedColumnWidth(30),  
+                  5: const pw.FixedColumnWidth(30),  
+                  6: const pw.FixedColumnWidth(40),  
+                  7: const pw.FixedColumnWidth(50),  
+                  8: const pw.FlexColumnWidth(1.5),  
                 },
                 children: [
-                  // Header Tabel
+                  // HEADER ROW 1
                   pw.TableRow(
                     children: [
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('NO.', style: headerStyle)),
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('NAMA RUANG', style: headerStyle)),
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('NAMA FUME HOOD', style: headerStyle)),
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('PENGUKURAN FLOW (M/S)\n1', textAlign: pw.TextAlign.center, style: headerStyle)),
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('2', style: headerStyle)), // Flow 2
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('3', style: headerStyle)), // Flow 3
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('RATA-\nRATA', textAlign: pw.TextAlign.center, style: headerStyle)),
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('Tekanan Medium Filter (Pa)', textAlign: pw.TextAlign.center, style: headerStyle)),
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('KETERANGAN', style: headerStyle)),
+                      pw.Container(
+                        alignment: pw.Alignment.center,
+                        child: pw.Text('NO.', textAlign: pw.TextAlign.center, style: headerStyle),
+                      ),
+                      pw.Container(
+                        alignment: pw.Alignment.center,
+                        child: pw.Text('NAMA RUANG', textAlign: pw.TextAlign.center, style: headerStyle),
+                      ),
+                      pw.Container(
+                        alignment: pw.Alignment.center,
+                        child: pw.Text('NAMA FUME HOOD', textAlign: pw.TextAlign.center, style: headerStyle),
+                      ),
+                      // Kolom Flow digabung (Colspan 3)
+                      pw.Container(
+                        alignment: pw.Alignment.center,
+                        child: pw.Text('PENGUKURAN FLOW (M/S)', textAlign: pw.TextAlign.center, style: headerStyle),
+                      ),
+                      // Kolom dummy (ditutup oleh colspan)
+                      pw.Container(), 
+                      pw.Container(), 
+                      pw.Container(
+                        alignment: pw.Alignment.center,
+                        child: pw.Text('RATA-\nRATA', textAlign: pw.TextAlign.center, style: headerStyle),
+                      ),
+                      pw.Container(
+                        alignment: pw.Alignment.center,
+                        child: pw.Text('Tekanan Medium\nFilter (Pa)', textAlign: pw.TextAlign.center, style: headerStyle),
+                      ),
+                      pw.Container(
+                        alignment: pw.Alignment.center,
+                        child: pw.Text('KETERANGAN', textAlign: pw.TextAlign.center, style: headerStyle),
+                      ),
                     ],
                   ),
-                  
-                  // Isi Tabel (Looping Ruangan)
+                  // HEADER ROW 2 (Sub-kolom Flow)
+                  pw.TableRow(
+                    children: [
+                      // 3 kolom pertama di rowspan
+                      pw.Container(), pw.Container(), pw.Container(),
+                      // Angka 1, 2, 3
+                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('1', style: headerStyle)),
+                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('2', style: headerStyle)),
+                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('3', style: headerStyle)),
+                      // 3 kolom terakhir di rowspan
+                      pw.Container(), pw.Container(), pw.Container(),
+                    ],
+                  ),
+
+                  // ISI DATA
                   ...ruanganList.asMap().entries.expand((entry) {
                     int ruangIdx = entry.key;
                     var ruang = entry.value;
@@ -123,9 +154,8 @@ class FumeHoodPdfGenerator {
                     return fhList.asMap().entries.map((fhEntry) {
                       int fhIdx = fhEntry.key;
                       String fhId = fhEntry.value;
-                      bool isFirstRow = fhIdx == 0; // Untuk RowSpan
+                      bool isFirstRow = fhIdx == 0;
 
-                      // Ambil data dari map jika ada, jika tidak kosongkan (blanko)
                       String flow1 = isBlanko ? '' : data['fh_${fhId}_flow_0'] ?? '';
                       String flow2 = isBlanko ? '' : data['fh_${fhId}_flow_1'] ?? '';
                       String flow3 = isBlanko ? '' : data['fh_${fhId}_flow_2'] ?? '';
@@ -135,7 +165,6 @@ class FumeHoodPdfGenerator {
 
                       return pw.TableRow(
                         children: [
-                          // No & Nama Ruang (hanya dicetak di baris pertama)
                           if (isFirstRow) ...[
                             pw.Container(
                               alignment: pw.Alignment.center,
@@ -146,24 +175,20 @@ class FumeHoodPdfGenerator {
                               child: pw.Text(ruang['nama'], textAlign: pw.TextAlign.center, style: textStyle),
                             ),
                           ] else ...[
-                            // Kolom kosong untuk baris kedua dst (karena RowSpan)
                             pw.Container(), pw.Container(),
                           ],
 
-                          // Nama Fume Hood
                           pw.Container(
                             alignment: pw.Alignment.center,
                             child: pw.Text('FUME HOOD $fhId', style: textStyle),
                           ),
                           
-                          // Data Flow, Rata-rata, Tekanan
                           pw.Container(alignment: pw.Alignment.center, child: pw.Text(flow1, style: textStyle)),
                           pw.Container(alignment: pw.Alignment.center, child: pw.Text(flow2, style: textStyle)),
                           pw.Container(alignment: pw.Alignment.center, child: pw.Text(flow3, style: textStyle)),
                           pw.Container(alignment: pw.Alignment.center, child: pw.Text(rata, style: textStyle)),
                           pw.Container(alignment: pw.Alignment.center, child: pw.Text(tekanan, style: textStyle)),
                           
-                          // Keterangan (hanya di baris pertama)
                           if (isFirstRow)
                             pw.Container(
                               alignment: pw.Alignment.center,
@@ -179,13 +204,10 @@ class FumeHoodPdfGenerator {
               ),
               pw.SizedBox(height: 12),
 
-              // ==========================================
               // BAGIAN PETUGAS & CATATAN
-              // ==========================================
               pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  // Kiri: Petugas
                   pw.Expanded(
                     flex: 2,
                     child: pw.Table(
@@ -202,7 +224,6 @@ class FumeHoodPdfGenerator {
                       ],
                     ),
                   ),
-                  // Kanan: Catatan
                   pw.Expanded(
                     flex: 1,
                     child: pw.Container(
