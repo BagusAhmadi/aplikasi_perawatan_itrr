@@ -12,15 +12,12 @@ class FumeHoodPdfGenerator {
   }) async {
     final doc = pw.Document();
 
-    // Memuat Font Times New Roman
     final fontData = await rootBundle.load('assets/fonts/TIMES.TTF');
     final ttf = pw.Font.ttf(fontData);
-    
     final theme = pw.ThemeData.withFont(base: ttf, bold: ttf);
     final textStyle = pw.TextStyle(font: ttf, fontSize: 10);
     final headerStyle = textStyle.copyWith(fontWeight: pw.FontWeight.bold);
 
-    // Memuat Logo
     pw.ImageProvider? logoImage;
     try {
       final ByteData logoData = await rootBundle.load('assets/logo.png');
@@ -28,7 +25,6 @@ class FumeHoodPdfGenerator {
     } catch (e) {}
 
     final data = dataIsian ?? {};
-    
     final List<Map<String, dynamic>> ruanganList = [
       {'nama': 'LAB. SENYAWA BERTANDA 13.01.12', 'fh': ['1', '2']},
       {'nama': 'LAB. PREPARASI TARGET RI 13.01.10', 'fh': ['3']},
@@ -65,7 +61,6 @@ class FumeHoodPdfGenerator {
               pw.Divider(thickness: 1),
               pw.SizedBox(height: 8),
 
-              // INFO TANGGAL
               pw.Row(
                 children: [
                   pw.Text('Hari / Tanggal : ', style: textStyle),
@@ -78,25 +73,26 @@ class FumeHoodPdfGenerator {
               pw.SizedBox(height: 8),
 
               // ==========================================
-              // TABEL UTAMA
+              // TABEL UTAMA (DENGAN NESTED TABLE UNTUK HEADER)
               // ==========================================
               pw.Table(
                 border: pw.TableBorder.all(color: PdfColors.black, width: 0.5),
                 columnWidths: {
-                  0: const pw.FixedColumnWidth(20),  
-                  1: const pw.FlexColumnWidth(2.5),  
-                  2: const pw.FlexColumnWidth(2.0),  
-                  3: const pw.FixedColumnWidth(30),  
-                  4: const pw.FixedColumnWidth(30),  
-                  5: const pw.FixedColumnWidth(30),  
-                  6: const pw.FixedColumnWidth(40),  
-                  7: const pw.FixedColumnWidth(50),  
-                  8: const pw.FlexColumnWidth(1.5),  
+                  0: const pw.FixedColumnWidth(25),
+                  1: const pw.FlexColumnWidth(2.5),
+                  2: const pw.FlexColumnWidth(2.0),
+                  3: const pw.FixedColumnWidth(30),
+                  4: const pw.FixedColumnWidth(30),
+                  5: const pw.FixedColumnWidth(30),
+                  6: const pw.FixedColumnWidth(45),
+                  7: const pw.FixedColumnWidth(55),
+                  8: const pw.FlexColumnWidth(1.5),
                 },
                 children: [
-                  // HEADER ROW 1
+                  // HEADER BARIS 1
                   pw.TableRow(
                     children: [
+                      // NO (Nested table untuk rowspan visual)
                       pw.Container(
                         alignment: pw.Alignment.center,
                         child: pw.Text('NO.', textAlign: pw.TextAlign.center, style: headerStyle),
@@ -109,14 +105,29 @@ class FumeHoodPdfGenerator {
                         alignment: pw.Alignment.center,
                         child: pw.Text('NAMA FUME HOOD', textAlign: pw.TextAlign.center, style: headerStyle),
                       ),
-                      // Kolom Flow digabung (Colspan 3)
+                      
+                      // PENGUKURAN FLOW (Nested Table untuk sub-kolom 1,2,3)
                       pw.Container(
-                        alignment: pw.Alignment.center,
-                        child: pw.Text('PENGUKURAN FLOW (M/S)', textAlign: pw.TextAlign.center, style: headerStyle),
+                        child: pw.Column(
+                          children: [
+                            pw.Container(
+                              padding: const pw.EdgeInsets.symmetric(vertical: 4),
+                              child: pw.Text('PENGUKURAN FLOW (M/S)', textAlign: pw.TextAlign.center, style: headerStyle),
+                            ),
+                            pw.Divider(height: 1, thickness: 0.5, color: PdfColors.black),
+                            pw.Row(
+                              children: [
+                                pw.Expanded(child: pw.Container(alignment: pw.Alignment.center, child: pw.Text('1', style: headerStyle))),
+                                pw.Expanded(child: pw.Container(alignment: pw.Alignment.center, child: pw.Text('2', style: headerStyle))),
+                                pw.Expanded(child: pw.Container(alignment: pw.Alignment.center, child: pw.Text('3', style: headerStyle))),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                      // Kolom dummy (ditutup oleh colspan)
-                      pw.Container(), 
-                      pw.Container(), 
+                      // Kolom dummy untuk Flow 1,2,3 (karena sudah ditangani nested table)
+                      pw.Container(), pw.Container(),
+
                       pw.Container(
                         alignment: pw.Alignment.center,
                         child: pw.Text('RATA-\nRATA', textAlign: pw.TextAlign.center, style: headerStyle),
@@ -129,19 +140,6 @@ class FumeHoodPdfGenerator {
                         alignment: pw.Alignment.center,
                         child: pw.Text('KETERANGAN', textAlign: pw.TextAlign.center, style: headerStyle),
                       ),
-                    ],
-                  ),
-                  // HEADER ROW 2 (Sub-kolom Flow)
-                  pw.TableRow(
-                    children: [
-                      // 3 kolom pertama di rowspan
-                      pw.Container(), pw.Container(), pw.Container(),
-                      // Angka 1, 2, 3
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('1', style: headerStyle)),
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('2', style: headerStyle)),
-                      pw.Container(alignment: pw.Alignment.center, child: pw.Text('3', style: headerStyle)),
-                      // 3 kolom terakhir di rowspan
-                      pw.Container(), pw.Container(), pw.Container(),
                     ],
                   ),
 
@@ -165,6 +163,7 @@ class FumeHoodPdfGenerator {
 
                       return pw.TableRow(
                         children: [
+                          // Kolom No & Nama Ruang
                           if (isFirstRow) ...[
                             pw.Container(
                               alignment: pw.Alignment.center,
@@ -175,6 +174,7 @@ class FumeHoodPdfGenerator {
                               child: pw.Text(ruang['nama'], textAlign: pw.TextAlign.center, style: textStyle),
                             ),
                           ] else ...[
+                            // Kosongkan karena sudah di-cover oleh logika visual (tidak ada rowspan asli)
                             pw.Container(), pw.Container(),
                           ],
 
@@ -204,7 +204,7 @@ class FumeHoodPdfGenerator {
               ),
               pw.SizedBox(height: 12),
 
-              // BAGIAN PETUGAS & CATATAN
+              // PETUGAS & CATATAN
               pw.Row(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
@@ -213,7 +213,7 @@ class FumeHoodPdfGenerator {
                     child: pw.Table(
                       border: pw.TableBorder.all(color: PdfColors.black, width: 0.5),
                       columnWidths: {
-                        0: const pw.FixedColumnWidth(150),
+                        0: const pw.FixedColumnWidth(180),
                         1: const pw.FlexColumnWidth(),
                       },
                       children: [
@@ -227,7 +227,7 @@ class FumeHoodPdfGenerator {
                   pw.Expanded(
                     flex: 1,
                     child: pw.Container(
-                      padding: const pw.EdgeInsets.all(4),
+                      padding: const pw.EdgeInsets.all(6),
                       decoration: pw.BoxDecoration(
                         border: pw.Border.all(color: PdfColors.black, width: 0.5),
                       ),
@@ -236,7 +236,7 @@ class FumeHoodPdfGenerator {
                         children: [
                           pw.Text('Catatan :', style: textStyle),
                           pw.Text('Batas Kondisi Operasi :', style: textStyle),
-                          pw.SizedBox(height: 2),
+                          pw.SizedBox(height: 4),
                           pw.Text('•  Flow : ≥ 0.5 m/s', style: textStyle),
                           pw.Text('•  Tekanan Medium Filter : ≤ 350 Pa', style: textStyle),
                         ],
