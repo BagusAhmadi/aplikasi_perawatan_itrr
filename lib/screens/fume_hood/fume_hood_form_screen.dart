@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import '../../widgets/global_widgets.dart';
+import 'fume_hood_pdf_generator.dart';
+import '../genset/pdf_preview_screen.dart'; // Gunakan halaman preview yang sama
 
 class FumeHoodFormScreen extends StatefulWidget {
   const FumeHoodFormScreen({super.key});
@@ -11,60 +13,30 @@ class FumeHoodFormScreen extends StatefulWidget {
 }
 
 class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
-  // ==========================================
-  // STATE & DATA
-  // ==========================================
   DateTime _tanggalTerpilih = DateTime.now();
 
-  // Struktur data untuk ruangan dan fume hood
   final List<Map<String, dynamic>> _ruanganList = [
-    {
-      'nama': 'Lab. Senyawa Bertanda 13.01.12',
-      'fumeHoods': ['1', '2'],
-    },
-    {
-      'nama': 'Lab. Preparasi Target RI 13.01.10',
-      'fumeHoods': ['3'],
-    },
-    {
-      'nama': 'Lab. Preparasi Hotcell 13.01.09',
-      'fumeHoods': ['4', '5'],
-    },
-    {
-      'nama': 'Kendali Mutu Aktif 13.01.08',
-      'fumeHoods': ['6'],
-    },
-    {
-      'nama': 'Glove Box 13.01.06',
-      'fumeHoods': ['7'],
-    },
-    {
-      'nama': 'Lab. Sintesa 13.02.18',
-      'fumeHoods': ['8', '9'],
-    },
+    {'nama': 'LAB. SENYAWA BERTANDA 13.01.12', 'fumeHoods': ['1', '2']},
+    {'nama': 'LAB. PREPARASI TARGET RI 13.01.10', 'fumeHoods': ['3']},
+    {'nama': 'LAB. PREPARASI HOTCELL 13.01.09', 'fumeHoods': ['4', '5']},
+    {'nama': 'KENDALI MUTU AKTIF 13.01.08', 'fumeHoods': ['6']},
+    {'nama': 'GLOVE BOX 13.01.06', 'fumeHoods': ['7']},
+    {'nama': 'RUANG LAB. SINTESA 13.02.18', 'fumeHoods': ['8', '9']},
   ];
 
-  // Controller untuk setiap input
-  // Key: 'fh_1_flow_0', 'fh_1_tekanan', 'ket_0', dll.
   final Map<String, TextEditingController> _controllers = {};
-  
-  // Menyimpan hasil rata-rata sementara
   final Map<String, String> _rataRata = {};
-
-  // Petugas
+  
   final List<TextEditingController> _petugasControllers = List.generate(3, (_) => TextEditingController());
   final TextEditingController _koordinatorController = TextEditingController();
+
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    
-    // Inisialisasi controller untuk semua input
     for (int i = 0; i < _ruanganList.length; i++) {
-      // Controller Keterangan Ruang
       _controllers['ket_$i'] = TextEditingController();
-      
-      // Controller Fume Hood
       for (var fh in _ruanganList[i]['fumeHoods']) {
         for (int j = 0; j < 3; j++) {
           _controllers['fh_${fh}_flow_$j'] = TextEditingController();
@@ -83,39 +55,106 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
     super.dispose();
   }
 
-  // ==========================================
-  // LOGIKA INPUT & RATA-RATA
-  // ==========================================
+  // Formatter HANYA angka, koma, minus
+  final List<TextInputFormatter> _inputFormatters = [
+    FilteringTextInputFormatter.allow(RegExp(r'[0-9,-]')),
+  ];
+
+  // Fungsi validasi & rata-rata
   void _handleInput(String fhId, String value, {int? flowIndex}) {
-    // Jika yang diubah adalah Flow, hitung rata-rata
     if (flowIndex != null) {
       double total = 0;
       int count = 0;
-      
       for (int i = 0; i < 3; i++) {
         final text = _controllers['fh_${fhId}_flow_$i']?.text ?? '';
         final val = double.tryParse(text.replaceAll(',', '.'));
-        if (val != null) {
-          total += val;
-          count++;
-        }
+        if (val != null) { total += val; count++; }
       }
-      
       double avg = count > 0 ? total / count : 0;
       setState(() {
         _rataRata['fh_$fhId'] = avg.toStringAsFixed(2).replaceAll('.', ',');
       });
     }
+    setState(() {}); // Trigger rebuild untuk validasi tombol
   }
 
-  // Formatter untuk input (Hanya Angka, Koma, Minus)
-  final List<TextInputFormatter> _inputFormatters = [
-    FilteringTextInputFormatter.allow(RegExp(r'[0-9,-]')),
-  ];
+  bool _isFormValid() {
+    // 1. Cek semua input flow dan tekanan
+    for (var ruang in _ruanganList) {
+      for (var fh in ruang['fumeHoods']) {
+        for (int i = 0; i < 3; i++) {
+          if ((_controllers['fh_${fh}_flow_$i']?.text ?? '').isEmpty) return false;
+        }
+        if ((_controllers['fh_${fh}_tekanan']?.text ?? '').isEmpty) return false;
+      }
+    }
+    // 2. Cek Petugas & Koordinator
+    if (_petugasControllers.any((c) => c.text.trim().isEmpty)) return false;
+    if (_koordinatorController.text.trim().isEmpty) return false;
+    return true;
+  }
 
-  // ==========================================
-  // TAMPILAN UI
-  // ==========================================
+  Future<void> _simpanDanPreview() async {
+    setState(() => _isSaving = true);
+    try {
+      // Kumpulkan Data
+      Map<String, dynamic> dataIsian = {};
+      
+      for (var entry in _controllers.entries) {
+        dataIsian[entry.key] = entry.value.text;
+      }
+      for (var entry in _rataRata.entries) {
+        dataIsian[entry.key] = entry.value;
+      }
+      
+      dataIsian['petugas_1'] = _petugasControllers[0].text;
+      dataIsian['petugas_2'] = _petugasControllers[1].text;
+      dataIsian['petugas_3'] = _petugasControllers[2].text;
+      dataIsian['koordinator'] = _koordinatorController.text;
+
+      // Generate PDF
+      final pdfBytes = await FumeHoodPdfGenerator.buatPdf(
+        tanggal: _tanggalTerpilih,
+        isBlanko: false,
+        dataIsian: dataIsian,
+      );
+
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+
+      // Buka Preview
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PdfPreviewScreen(
+            pdfBytes: pdfBytes,
+            fileName: 'Laporan_FumeHood_${DateFormat('yyyyMMdd').format(_tanggalTerpilih)}.pdf',
+          ),
+        ),
+      );
+
+      // Reset Form setelah kembali
+      _resetForm();
+
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  void _resetForm() {
+    for (var c in _controllers.values) { c.clear(); }
+    for (var c in _petugasControllers) { c.clear(); }
+    _koordinatorController.clear();
+    setState(() {
+      _tanggalTerpilih = DateTime.now();
+      for (var key in _rataRata.keys) { _rataRata[key] = '0,00'; }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -185,17 +224,16 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Nama Ruang
                   const GlobalFormLabel('NAMA RUANG'),
                   Text(
                     ruang['nama'],
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
                   ),
                   const SizedBox(height: 12),
-                  const Divider(), // Garis pemisah di bawah nama ruang
+                  const Divider(), 
                   const SizedBox(height: 8),
 
-                  // Looping Fume Hood di ruangan ini
+                  // Fume Hood Loop
                   ...fumeHoods.map((fhId) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,7 +244,6 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
                         ),
                         const SizedBox(height: 8),
                         
-                        // Pengukuran Flow
                         const GlobalFormLabel('Pengukuran Flow (m/s)'),
                         Row(
                           children: List.generate(3, (index) {
@@ -225,7 +262,6 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
                                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                                   ),
                                   onChanged: (val) {
-                                    // Ubah titik jadi koma secara manual (jika user mengetik titik)
                                     if (val.contains('.')) {
                                       final newText = val.replaceAll('.', ',');
                                       _controllers['fh_${fhId}_flow_$index']?.value = TextEditingValue(
@@ -233,7 +269,7 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
                                         selection: TextSelection.collapsed(offset: newText.length),
                                       );
                                     }
-                                    _handleInput(fhId, newTextSafe(val), flowIndex: index);
+                                    _handleInput(fhId, val, flowIndex: index);
                                   },
                                 ),
                               ),
@@ -247,12 +283,10 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
                         ),
                         const SizedBox(height: 12),
 
-                        // Tekanan Filter
                         GlobalNumberField(
                           label: 'Tekanan Medium Filter (Pa)',
                           controller: _controllers['fh_${fhId}_tekanan'],
                           onChanged: (val) {
-                            // Logika ubah titik ke koma
                             if (val.contains('.')) {
                               final newText = val.replaceAll('.', ',');
                               _controllers['fh_${fhId}_tekanan']?.value = TextEditingValue(
@@ -260,20 +294,21 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
                                 selection: TextSelection.collapsed(offset: newText.length),
                               );
                             }
+                            _handleInput(fhId, val); // Validasi
                           },
                         ),
-                        const SizedBox(height: 24), // Jarak antar fume hood
+                        const SizedBox(height: 24),
                       ],
                     );
                   }),
 
-                  // Keterangan Ruang
-                  GlobalFormLabel('Keterangan'),
+                  // Keterangan
+                  const GlobalFormLabel('Keterangan'),
                   TextFormField(
                     controller: _controllers['ket_$ruangIndex'],
-                    maxLines: 3,
+                    maxLines: 2,
                     decoration: InputDecoration(
-                      hintText: 'Tambahkan catatan untuk ruang ini...',
+                      hintText: 'Tambahkan catatan (opsional)...',
                       filled: true,
                       fillColor: Colors.grey[50],
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -295,11 +330,9 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const GlobalFormLabel('PETUGAS'),
-                const SizedBox(height: 8),
+                const GlobalFormLabel('PETUGAS & KOORDINATOR'),
                 const Divider(),
                 const SizedBox(height: 8),
-
                 for (int i = 0; i < 3; i++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12.0),
@@ -310,6 +343,7 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _petugasControllers[i],
+                          onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
                             hintText: 'Nama Petugas ${i + 1}',
                             filled: true,
@@ -320,12 +354,11 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
                       ],
                     ),
                   ),
-
-                // Koordinator
                 const Text('Koordinator Pelaksana Fungsi Operasi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                 const SizedBox(height: 8),
                 TextFormField(
                   controller: _koordinatorController,
+                  onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'Nama Koordinator',
                     filled: true,
@@ -336,14 +369,17 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
               ],
             ),
           ),
+          
+          const SizedBox(height: 24),
+          // Tombol Simpan
+          GlobalSubmitButton(
+            text: 'Simpan & Preview PDF',
+            isLoading: _isSaving,
+            onPressed: _isFormValid() ? _simpanDanPreview : null,
+          ),
           const SizedBox(height: 32),
         ],
       ),
     );
-  }
-
-  // Fungsi bantuan untuk menangani nilai aman (jika text diganti)
-  String newTextSafe(String original) {
-    return original.replaceAll('.', ',');
   }
 }

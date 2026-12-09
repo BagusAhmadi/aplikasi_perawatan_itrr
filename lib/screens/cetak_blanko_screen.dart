@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'genset/pdf_blanko_generator.dart';
 import 'genset/pdf_preview_screen.dart';
+import 'fume_hood/fume_hood_pdf_generator.dart'; // <-- Import generator Fume Hood
 import 'global_riwayat_screen.dart';
 
 class CetakBlankoScreen extends StatefulWidget {
@@ -30,10 +31,9 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
     // POP SCOPE: MENANGKAP TOMBOL BACK ANDROID
     // ==========================================
     return PopScope(
-      canPop: false, // Mencegah pop otomatis
+      canPop: false, 
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        // Jika tombol back ditekan, langsung lompat ke halaman pertama (Pengisian)
         Navigator.popUntil(context, (route) => route.isFirst);
       },
       child: Scaffold(
@@ -56,7 +56,6 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
                 leading: const Icon(Icons.home),
                 title: const Text('Pengisian'),
                 onTap: () {
-                  // Kembali ke halaman paling awal (Home)
                   Navigator.popUntil(context, (route) => route.isFirst);
                 },
               ),
@@ -64,23 +63,21 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
                 leading: const Icon(Icons.history),
                 title: const Text('Riwayat Semua Perawatan'),
                 onTap: () {
-                  Navigator.pop(context); // Tutup sidebar
+                  Navigator.pop(context); 
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (context) => const GlobalRiwayatScreen()),
                   );
                 },
               ),
-              // Garis Pemisah (Divider) sudah dihapus
-              
               ListTile(
                 leading: const Icon(Icons.print),
                 title: const Text('Cetak Tabel Kosong'),
-                selected: true, // Menandakan sedang di halaman ini
+                selected: true, 
                 selectedTileColor: const Color(0xFFE8EAF6),
                 selectedColor: const Color(0xFF3F51B5),
                 onTap: () {
-                  Navigator.pop(context); // Tutup drawer saja karena sudah di halaman ini
+                  Navigator.pop(context); 
                 },
               ),
             ],
@@ -92,8 +89,8 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
         appBar: AppBar(
           leading: Builder(
             builder: (context) => IconButton(
-              icon: const Icon(Icons.menu), // Ikon Garis Tiga
-              onPressed: () => Scaffold.of(context).openDrawer(), // Membuka sidebar
+              icon: const Icon(Icons.menu), 
+              onPressed: () => Scaffold.of(context).openDrawer(), 
             ),
           ),
           title: const Text('Cetak Tabel Kosong'),
@@ -170,7 +167,6 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
               _buildDropdown(
                 hint: _selectedSSK == null ? '-- Pilih SSK Dulu --' : '-- Pilih Jenis Pengujian --',
                 value: _selectedJenis,
-                // PERBAIKAN: Menambahkan tanda seru (!) pada _selectedSSK
                 items: _selectedSSK != null
                     ? (_selectedSSK!.contains('Fume Hood')
                         ? ['Laju aliran udara']
@@ -190,14 +186,15 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
               ElevatedButton(
                 onPressed: (isFormComplete && !_isLoading)
                     ? () async {
-                        // PERBAIKAN: Menambahkan tanda seru (!) pada _selectedSSK
-                        if (_selectedJenis == 'Uji running tanpa beban 15 menit') {
-                          setState(() => _isLoading = true);
-                          
-                          String gedung = _selectedSSK!.contains('GD 11') ? 'Gedung 11' : 'Gedung 13';
-
-                          try {
+                        setState(() => _isLoading = true);
+                        
+                        try {
+                          if (_selectedJenis == 'Uji running tanpa beban 15 menit') {
+                            // LOGIKA CETAK BLANKO GENSET
+                            String gedung = _selectedSSK!.contains('GD 11') ? 'Gedung 11' : 'Gedung 13';
+                            
                             final pdfBytes = await PdfBlankoGenerator.buatBlanko(gedung: gedung);
+                            
                             if (!mounted) return;
                             setState(() => _isLoading = false);
 
@@ -210,16 +207,31 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
                                 ),
                               ),
                             );
-                          } catch (e) {
+                          } else if (_selectedJenis == 'Laju aliran udara') {
+                            // LOGIKA CETAK BLANKO FUME HOOD
+                            final pdfBytes = await FumeHoodPdfGenerator.buatPdf(
+                              tanggal: DateTime.now(),
+                              isBlanko: true, // Set mode blanko (kosongan)
+                            );
+
                             if (!mounted) return;
                             setState(() => _isLoading = false);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Gagal membuat PDF: $e'), backgroundColor: Colors.red),
+
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => PdfPreviewScreen(
+                                  pdfBytes: pdfBytes,
+                                  fileName: 'Tabel_Kosong_FumeHood.pdf',
+                                ),
+                              ),
                             );
                           }
-                        } else {
+                        } catch (e) {
+                          if (!mounted) return;
+                          setState(() => _isLoading = false);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Fitur cetak blanko Fume Hood belum tersedia.'), backgroundColor: Colors.orange),
+                            SnackBar(content: Text('Gagal membuat PDF: $e'), backgroundColor: Colors.red),
                           );
                         }
                       }
