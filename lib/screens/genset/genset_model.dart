@@ -1,15 +1,12 @@
-import 'dart:convert';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-
 class GensetModel {
   final String id;
   final DateTime tanggal;
-  final String gedung;
+  final String gedung; 
   final Map<String, String> radioSebelum;
   final Map<String, String> angkaSaat;
   final List<String> pelaksana;
   final String catatan;
+  final String jenisPengujian; 
 
   GensetModel({
     required this.id,
@@ -19,80 +16,39 @@ class GensetModel {
     required this.angkaSaat,
     required this.pelaksana,
     required this.catatan,
+    this.jenisPengujian = 'Genset',
   });
 
+  // ==========================================
+  // BAGIAN 1: KONVERSI JSON (UNTUK DATABASE)
+  // ==========================================
   Map<String, dynamic> toJson() => {
     'id': id,
     'tanggal': tanggal.toIso8601String(),
     'gedung': gedung,
-    'radioSebelum': radioSebelum,
-    'angkaSaat': angkaSaat,
+    'radio_sebelum': radioSebelum,
+    'angka_saat': angkaSaat,
     'pelaksana': pelaksana,
     'catatan': catatan,
+    'jenis_pengujian': jenisPengujian, 
   };
 
   factory GensetModel.fromJson(Map<String, dynamic> json) => GensetModel(
-    id: json['id'],
-    tanggal: DateTime.parse(json['tanggal']),
-    gedung: json['gedung'],
-    radioSebelum: Map<String, String>.from(json['radioSebelum']),
-    angkaSaat: Map<String, String>.from(json['angkaSaat']),
-    pelaksana: List<String>.from(json['pelaksana']),
-    catatan: json['catatan'],
+    id: json['id']?.toString() ?? '',
+    tanggal: DateTime.parse(json['tanggal']?.toString() ?? DateTime.now().toIso8601String()),
+    gedung: json['gedung']?.toString() ?? '',
+    
+    // PERBAIKAN: Memaksa map menjadi Map<String, String>
+    radioSebelum: (json['radio_sebelum'] as Map?)?.map(
+      (key, value) => MapEntry(key.toString(), value.toString())
+    ) ?? {},
+    
+    angkaSaat: (json['angka_saat'] as Map?)?.map(
+      (key, value) => MapEntry(key.toString(), value.toString())
+    ) ?? {},
+    
+    pelaksana: (json['pelaksana'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    catatan: json['catatan']?.toString() ?? '',
+    jenisPengujian: json['jenis_pengujian']?.toString() ?? 'Genset', 
   );
-
-  // Simpan manual ke folder aplikasi
-  static Future<File> simpanKeFile(GensetModel data) async {
-    final directory = await getApplicationDocumentsDirectory();
-    final file = File('${directory.path}/${data.id}.json');
-    await file.writeAsString(jsonEncode(data.toJson()));
-    return file;
-  }
-
-  // Baca semua data
-  static Future<List<GensetModel>> bacaSemua() async {
-    final directory = await getApplicationDocumentsDirectory();
-    final dir = Directory(directory.path);
-    final List<GensetModel> result = [];
-
-    if (!dir.existsSync()) return result;
-
-    final files = dir.listSync().where((f) => f.path.endsWith('.json')).toList();
-    for (var file in files) {
-      try {
-        final content = await File(file.path).readAsString();
-        result.add(GensetModel.fromJson(jsonDecode(content)));
-      } catch (e) {
-        // Abaikan file korup
-      }
-    }
-    result.sort((a, b) => b.tanggal.compareTo(a.tanggal));
-    return result;
-  }
-
-  // Hapus data
-  static Future<void> hapusFile(String id) async {
-    final directory = await getApplicationDocumentsDirectory();
-    final file = File('${directory.path}/$id.json');
-    if (await file.exists()) {
-      await file.delete();
-    }
-  }
-
-  // ==========================================
-  // FUNGSI BARU: IMPORT JSON DARI LUAR
-  // ==========================================
-  static Future<bool> importDariPath(String pathFileJson) async {
-    try {
-      final file = File(pathFileJson);
-      final content = await file.readAsString();
-      final data = GensetModel.fromJson(jsonDecode(content));
-      
-      // Simpan ke folder privat aplikasi
-      await simpanKeFile(data);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
 }

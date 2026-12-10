@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'genset/genset_model.dart';
@@ -6,7 +5,8 @@ import 'genset/genset_database.dart';
 import 'genset/genset_riwayat_logic.dart';
 import 'genset/pdf_generator.dart';
 import 'genset/pdf_preview_screen.dart';
-import 'cetak_blanko_screen.dart'; // Import untuk navigasi sidebar
+import 'fume_hood/fume_hood_html_generator.dart'; // Import generator Fume Hood
+import 'cetak_blanko_screen.dart';
 
 class GlobalRiwayatScreen extends StatefulWidget {
   const GlobalRiwayatScreen({super.key});
@@ -32,6 +32,7 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
+    // Mengambil semua data dari database (Genset & Fume Hood)
     final data = await GensetDatabase.bacaSemua();
     setState(() {
       _allData = data;
@@ -44,26 +45,56 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
     if (berhasil) _loadData();
   }
 
-  void _cetakPdf(GensetModel item) {
-    GensetRiwayatLogic.buatDanSimpanPdf(context, item, (loading) {
-      setState(() => _isProcessingPdf = loading);
-    });
-  }
-
+  // ==========================================
+  // BUKA PRATINJAU PDF (MENDUKUNG GENSET & FUME HOOD)
+  // ==========================================
   Future<void> _bukaPratinjauPdf(GensetModel item) async {
     try {
-      final Uint8List pdfBytes = await PdfGenerator.buatPdf(item);
-      if (!mounted) return;
-      
-      await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PdfPreviewScreen(
-            pdfBytes: pdfBytes,
-            fileName: 'Laporan_${item.id}.pdf',
+      if (item.jenisPengujian == 'Fume Hood') {
+        // Generate PDF Fume Hood dari HTML
+        Map<String, String> dataIsian = Map<String, String>.from(item.angkaSaat);
+        
+        // Tambahkan data tanggal
+        dataIsian['tanggal'] = DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(item.tanggal);
+        
+        // Ekstrak Petugas dan Koordinator dari list pelaksana
+        for (int i = 0; i < item.pelaksana.length; i++) {
+          if (item.pelaksana[i].startsWith('Petugas')) {
+            dataIsian['petugas_${i+1}'] = item.pelaksana[i].split(': ')[1];
+          } else if (item.pelaksana[i].startsWith('Koordinator')) {
+            dataIsian['koordinator'] = item.pelaksana[i].split(': ')[1];
+          }
+        }
+
+        final pdfBytes = await FumeHoodHtmlGenerator.generatePdf(
+          dataIsian: dataIsian,
+          isBlanko: false,
+        );
+
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PdfPreviewScreen(
+              pdfBytes: pdfBytes,
+              fileName: 'Laporan_${item.id}.pdf',
+            ),
           ),
-        ),
-      );
+        );
+      } else {
+        // Generate PDF Genset seperti biasa
+        final pdfBytes = await PdfGenerator.buatPdf(item);
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PdfPreviewScreen(
+              pdfBytes: pdfBytes,
+              fileName: 'Laporan_${item.id}.pdf',
+            ),
+          ),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -97,10 +128,9 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
     // POP SCOPE: MENANGKAP TOMBOL BACK ANDROID
     // ==========================================
     return PopScope(
-      canPop: false, // Mencegah pop otomatis
+      canPop: false, 
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        // Jika tombol back ditekan, langsung lompat ke halaman pertama (Pengisian)
         Navigator.popUntil(context, (route) => route.isFirst);
       },
       child: Scaffold(
@@ -133,7 +163,7 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
                 selectedTileColor: const Color(0xFFE8EAF6),
                 selectedColor: const Color(0xFF3F51B5),
                 onTap: () {
-                  Navigator.pop(context); // Tutup drawer jika sedang di halaman ini
+                  Navigator.pop(context); 
                 },
               ),
               ListTile(
@@ -188,6 +218,7 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
               ),
               const SizedBox(height: 16),
 
+              // KOTAK KALENDER
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -330,10 +361,19 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
     );
   }
 
+  // ==========================================
+  // KARTU RIWAYAT (MENDUKUNG GENSET & FUME HOOD)
+  // ==========================================
   Widget _buildRiwayatCard(GensetModel item) {
+    bool isFumeHood = item.jenisPengujian == 'Fume Hood';
+    Color cardColor = isFumeHood ? Colors.blue.shade50 : Colors.white;
+    IconData icon = isFumeHood ? Icons.science : Icons.electrical_services;
+    Color iconColor = isFumeHood ? Colors.blue : Colors.orange;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 2,
+      color: cardColor,
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(
@@ -351,7 +391,16 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(item.gedung, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          Row(
+                            children: [
+                              Icon(icon, size: 20, color: iconColor),
+                              const SizedBox(width: 8),
+                              Text(
+                                item.gedung, 
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
+                              ),
+                            ],
+                          ),
                           const SizedBox(height: 4),
                           Text('Pelaksana: ${item.pelaksana.isNotEmpty ? item.pelaksana.join(", ") : "-"}', style: const TextStyle(fontSize: 12)),
                           const SizedBox(height: 4),
@@ -372,18 +421,6 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
                   onPressed: _isProcessingPdf ? null : () => _hapusData(item),
                   icon: const Icon(Icons.delete, size: 18, color: Colors.red),
                   label: const Text('Hapus', style: TextStyle(color: Colors.red)),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  onPressed: _isProcessingPdf ? null : () => _cetakPdf(item),
-                  icon: _isProcessingPdf 
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.print, size: 18),
-                  label: const Text('PDF'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF3F51B5),
-                    foregroundColor: Colors.white,
-                  ),
                 ),
               ],
             ),

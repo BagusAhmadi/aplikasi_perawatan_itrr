@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import '../../widgets/global_widgets.dart';
 import 'fume_hood_html_generator.dart';
 import '../genset/pdf_preview_screen.dart';
+import '../genset/genset_database.dart'; // Import Database
+import '../genset/genset_model.dart'; // Import Model
 
 class FumeHoodFormScreen extends StatefulWidget {
   const FumeHoodFormScreen({super.key});
@@ -95,36 +97,74 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
   Future<void> _simpanDanPreview() async {
     setState(() => _isSaving = true);
     try {
-      // Kumpulkan Data
-      Map<String, dynamic> dataIsian = {};
+      // 1. Kumpulkan Data ke Map<String, String> (Aman dari error Object)
+      Map<String, String> dataIsian = {};
       
-      // 1. Ambil data dari semua controller (flow, tekanan, keterangan)
       for (var entry in _controllers.entries) {
         dataIsian[entry.key] = entry.value.text;
       }
-      
-      // 2. AMBIL DATA RATA-RATA (PENTING AGAR MASUK KE PDF)
       for (var entry in _rataRata.entries) {
         dataIsian[entry.key] = entry.value;
       }
       
-      // 3. Ambil data petugas
       dataIsian['petugas_1'] = _petugasControllers[0].text;
       dataIsian['petugas_2'] = _petugasControllers[1].text;
       dataIsian['petugas_3'] = _petugasControllers[2].text;
       dataIsian['koordinator'] = _koordinatorController.text;
       dataIsian['tanggal'] = DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(_tanggalTerpilih);
 
-      // 4. Generate PDF dari HTML
+      // ==========================================
+      // 2. SIMPAN KE DATABASE SQLITE
+      // ==========================================
+      String idFumeHood = 'FumeHood_${DateFormat('yyyy-MM-dd').format(_tanggalTerpilih)}';
+      
+      // Cek duplikasi
+      final isExist = await GensetDatabase.cekIdExists(idFumeHood);
+      if (isExist) {
+        if (!mounted) return;
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Gagal Menyimpan'),
+            content: Text('Data Fume Hood untuk tanggal ${DateFormat('dd/MM/yyyy').format(_tanggalTerpilih)} sudah ada di riwayat.'),
+            actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+          ),
+        );
+        setState(() => _isSaving = false);
+        return;
+      }
+
+      List<String> daftarPelaksana = [
+        'Petugas 1: ${_petugasControllers[0].text}',
+        'Petugas 2: ${_petugasControllers[1].text}',
+        'Petugas 3: ${_petugasControllers[2].text}',
+        'Koordinator: ${_koordinatorController.text}',
+      ];
+
+      final dataBaru = GensetModel(
+        id: idFumeHood,
+        tanggal: _tanggalTerpilih,
+        gedung: 'Fume Hood Gedung 13',
+        radioSebelum: {}, 
+        angkaSaat: dataIsian, // Simpan semua data fume hood di sini
+        pelaksana: daftarPelaksana,
+        catatan: 'Data pengujian Fume Hood',
+        jenisPengujian: 'Fume Hood',
+      );
+
+      await GensetDatabase.simpan(dataBaru);
+
+      // ==========================================
+      // 3. GENERATE PDF & PREVIEW
+      // ==========================================
       final pdfBytes = await FumeHoodHtmlGenerator.generatePdf(
-        dataIsian: dataIsian.cast<String, String>(), 
+        dataIsian: dataIsian, 
         isBlanko: false,
       );
 
       if (!mounted) return;
       setState(() => _isSaving = false);
 
-      // Buka Preview
       await Navigator.push(
         context,
         MaterialPageRoute(
@@ -135,7 +175,6 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
         ),
       );
 
-      // Reset Form setelah kembali
       _resetForm();
 
     } catch (e) {

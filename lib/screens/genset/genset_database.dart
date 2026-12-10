@@ -1,3 +1,4 @@
+import 'dart:convert'; 
 import 'dart:io';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
@@ -22,7 +23,7 @@ class GensetDatabase {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2, 
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE genset_pengujian (
@@ -32,15 +33,21 @@ class GensetDatabase {
             radio_sebelum TEXT,
             angka_saat TEXT,
             pelaksana TEXT,
-            catatan TEXT
+            catatan TEXT,
+            jenis_pengujian TEXT
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE genset_pengujian ADD COLUMN jenis_pengujian TEXT DEFAULT "Genset"');
+        }
       },
     );
   }
 
   // ==========================================
-  // BAGIAN 2: SIMPAN DATA (INSERT / UPDATE)
+  // BAGIAN 2: SIMPAN DATA
   // ==========================================
   static Future<void> simpan(GensetModel data) async {
     final db = await database;
@@ -50,10 +57,11 @@ class GensetDatabase {
         'id': data.id,
         'tanggal': data.tanggal.toIso8601String(),
         'gedung': data.gedung,
-        'radio_sebelum': data.radioSebelum.toString(),
-        'angka_saat': data.angkaSaat.toString(),
+        'radio_sebelum': jsonEncode(data.radioSebelum), 
+        'angka_saat': jsonEncode(data.angkaSaat),       
         'pelaksana': data.pelaksana.join('|'),
         'catatan': data.catatan,
+        'jenis_pengujian': data.jenisPengujian,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
@@ -70,14 +78,29 @@ class GensetDatabase {
     );
 
     return List.generate(maps.length, (i) {
+      // Parse manual untuk menghindari error Object pada Map
+      final Map<String, dynamic> radioRaw = jsonDecode(maps[i]['radio_sebelum'] ?? '{}');
+      final Map<String, dynamic> angkaRaw = jsonDecode(maps[i]['angka_saat'] ?? '{}');
+
+      Map<String, String> radioMap = {};
+      radioRaw.forEach((key, value) {
+        radioMap[key.toString()] = value.toString();
+      });
+
+      Map<String, String> angkaMap = {};
+      angkaRaw.forEach((key, value) {
+        angkaMap[key.toString()] = value.toString();
+      });
+
       return GensetModel(
-        id: maps[i]['id'],
-        tanggal: DateTime.parse(maps[i]['tanggal']),
-        gedung: maps[i]['gedung'],
-        radioSebelum: _parseMap(maps[i]['radio_sebelum']),
-        angkaSaat: _parseMap(maps[i]['angka_saat']),
+        id: maps[i]['id'].toString(),
+        tanggal: DateTime.parse(maps[i]['tanggal'].toString()),
+        gedung: maps[i]['gedung'].toString(),
+        radioSebelum: radioMap,
+        angkaSaat: angkaMap,
         pelaksana: maps[i]['pelaksana'].toString().split('|').where((s) => s.isNotEmpty).toList(),
-        catatan: maps[i]['catatan'],
+        catatan: maps[i]['catatan']?.toString() ?? '',
+        jenisPengujian: maps[i]['jenis_pengujian']?.toString() ?? 'Genset',
       );
     });
   }
@@ -108,7 +131,7 @@ class GensetDatabase {
   }
 
   // ==========================================
-  // BAGIAN 6: AMBIL HOUR METER OFF TERAKHIR (BERDASARKAN GEDUNG & TANGGAL)
+  // BAGIAN 6: AMBIL HOUR METER OFF TERAKHIR
   // ==========================================
   static Future<String?> getHourMeterOffSebelumnya({
     required String gedung,
@@ -118,15 +141,15 @@ class GensetDatabase {
     
     final result = await db.query(
       'genset_pengujian',
-      where: 'gedung = ? AND tanggal < ?',
-      whereArgs: [gedung, tanggal.toIso8601String()],
+      where: 'gedung = ? AND tanggal < ? AND jenis_pengujian = ?',
+      whereArgs: [gedung, tanggal.toIso8601String(), 'Genset'],
       orderBy: 'tanggal DESC',
       limit: 1,
     );
 
     if (result.isNotEmpty) {
-      final angkaMap = _parseMap(result.first['angka_saat']);
-      final hourOff = angkaMap['Hour meter OFF'];
+      final Map<String, dynamic> angkaJson = jsonDecode(result.first['angka_saat']?.toString() ?? '{}');
+      final hourOff = angkaJson['Hour meter OFF']?.toString();
       
       if (hourOff != null && hourOff.trim().isNotEmpty && hourOff != '-') {
         return hourOff;
@@ -136,7 +159,7 @@ class GensetDatabase {
   }
 
   // ==========================================
-  // BAGIAN 7: EKSPOR DATABASE (DENGAN FILTER & URUTAN TANGGAL)
+  // BAGIAN 7: EKSPOR DATABASE
   // ==========================================
   static Future<File?> eksporDatabase({
     DateTime? filterTanggal,
@@ -166,9 +189,7 @@ class GensetDatabase {
       whereArgs.add(end.toIso8601String());
     }
 
-    // FILTER GEDUNG (DENGAN PENGECUALIAN UNTUK 'semua')
     if (filterGedungList != null && filterGedungList.isNotEmpty) {
-      // Jika list berisi 'semua', berarti kita tidak perlu memfilter gedung
       if (!filterGedungList.contains('semua')) {
         final placeholders = List.filled(filterGedungList.length, '?').join(',');
         conditions.add('gedung IN ($placeholders)');
@@ -180,7 +201,6 @@ class GensetDatabase {
       whereClause = 'WHERE ${conditions.join(' AND ')}';
     }
 
-    // Ambil data dari database utama dengan URUTAN TANGGAL ASC (Terkecil ke Terbesar)
     final List<Map<String, dynamic>> maps = await db.rawQuery(
       'SELECT * FROM genset_pengujian $whereClause ORDER BY tanggal ASC',
       whereArgs,
@@ -188,7 +208,6 @@ class GensetDatabase {
 
     if (maps.isEmpty) return null;
 
-    // Buat file database sementara (hanya berisi data yang difilter)
     final tempDir = await getTemporaryDirectory();
     final tempPath = join(tempDir.path, 'ekspor_genset.db');
     
@@ -204,7 +223,8 @@ class GensetDatabase {
             radio_sebelum TEXT,
             angka_saat TEXT,
             pelaksana TEXT,
-            catatan TEXT
+            catatan TEXT,
+            jenis_pengujian TEXT
           )
         ''');
     });
@@ -215,25 +235,5 @@ class GensetDatabase {
     await tempDb.close();
 
     return tempFile;
-  }
-
-  // ==========================================
-  // HELPER: PARSE STRING MAP
-  // ==========================================
-  static Map<String, String> _parseMap(dynamic value) {
-    if (value == null) return {};
-    final str = value.toString();
-    final cleanStr = str.substring(1, str.length - 1);
-    if (cleanStr.isEmpty) return {};
-
-    final Map<String, String> result = {};
-    final pairs = cleanStr.split(', ');
-    for (var pair in pairs) {
-      final parts = pair.split(': ');
-      if (parts.length == 2) {
-        result[parts[0]] = parts[1];
-      }
-    }
-    return result;
   }
 }
