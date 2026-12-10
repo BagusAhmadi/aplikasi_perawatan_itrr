@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../widgets/global_widgets.dart';
-import 'fume_hood_html_generator.dart'; // <-- Import generator HTML
+import 'fume_hood_html_generator.dart';
 import '../genset/pdf_preview_screen.dart';
 
 class FumeHoodFormScreen extends StatefulWidget {
@@ -79,7 +79,6 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
   }
 
   bool _isFormValid() {
-    // 1. Cek semua input flow dan tekanan
     for (var ruang in _ruanganList) {
       for (var fh in ruang['fumeHoods']) {
         for (int i = 0; i < 3; i++) {
@@ -88,7 +87,6 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
         if ((_controllers['fh_${fh}_tekanan']?.text ?? '').isEmpty) return false;
       }
     }
-    // 2. Cek Petugas & Koordinator
     if (_petugasControllers.any((c) => c.text.trim().isEmpty)) return false;
     if (_koordinatorController.text.trim().isEmpty) return false;
     return true;
@@ -100,20 +98,24 @@ class _FumeHoodFormScreenState extends State<FumeHoodFormScreen> {
       // Kumpulkan Data
       Map<String, dynamic> dataIsian = {};
       
+      // 1. Ambil data dari semua controller (flow, tekanan, keterangan)
       for (var entry in _controllers.entries) {
         dataIsian[entry.key] = entry.value.text;
       }
+      
+      // 2. AMBIL DATA RATA-RATA (PENTING AGAR MASUK KE PDF)
       for (var entry in _rataRata.entries) {
         dataIsian[entry.key] = entry.value;
       }
       
+      // 3. Ambil data petugas
       dataIsian['petugas_1'] = _petugasControllers[0].text;
       dataIsian['petugas_2'] = _petugasControllers[1].text;
       dataIsian['petugas_3'] = _petugasControllers[2].text;
       dataIsian['koordinator'] = _koordinatorController.text;
       dataIsian['tanggal'] = DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(_tanggalTerpilih);
 
-      // Generate PDF dari HTML
+      // 4. Generate PDF dari HTML
       final pdfBytes = await FumeHoodHtmlGenerator.generatePdf(
         dataIsian: dataIsian.cast<String, String>(), 
         isBlanko: false,
