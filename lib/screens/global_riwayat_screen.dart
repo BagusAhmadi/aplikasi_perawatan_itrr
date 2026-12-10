@@ -3,11 +3,11 @@ import 'package:intl/intl.dart';
 import 'genset/genset_model.dart';
 import 'genset/genset_database.dart';
 import 'genset/genset_riwayat_logic.dart';
-import 'genset/pdf_generator.dart';
-import 'genset/pdf_preview_screen.dart';
+import 'genset/genset_html_generator.dart'; // <-- Import generator HTML Genset
 import 'fume_hood/fume_hood_html_generator.dart'; 
+import 'genset/pdf_preview_screen.dart';
 import 'cetak_blanko_screen.dart';
-import '../widgets/global_riwayat_widget.dart'; // <-- IMPORT WIDGET GLOBAL BARU
+import '../widgets/global_riwayat_widget.dart'; 
 
 class GlobalRiwayatScreen extends StatefulWidget {
   const GlobalRiwayatScreen({super.key});
@@ -47,6 +47,7 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
   Future<void> _bukaPratinjauPdf(GensetModel item) async {
     try {
       if (item.jenisPengujian == 'Fume Hood') {
+        // --- LOGIKA FUME HOOD ---
         Map<String, String> dataIsian = Map<String, String>.from(item.angkaSaat);
         dataIsian['tanggal'] = DateFormat('EEEE, dd MMMM yyyy', 'id_ID').format(item.tanggal);
         
@@ -74,7 +75,9 @@ class _GlobalRiwayatScreenState extends State<GlobalRiwayatScreen> {
           ),
         );
       } else {
-        final pdfBytes = await PdfGenerator.buatPdf(item);
+        // --- LOGIKA GENSET (SEKARANG PAKAI HTML GENERATOR) ---
+        final pdfBytes = await GensetHtmlGenerator.generatePdf(data: item);
+        
         if (!mounted) return;
         await Navigator.push(
           context,

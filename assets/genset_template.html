@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 12px;
+            margin: 0;
+            padding: 15px;
+        }
+        .kop-surat {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1.5px solid black;
+            margin-bottom: 15px;
+        }
+        .kop-surat td {
+            border: 1px solid black;
+            padding: 4px 8px;
+            vertical-align: middle;
+        }
+        .kop-logo { width: 80px; text-align: center; }
+        .kop-logo img { width: 60px; height: auto; }
+        .kop-tengah { text-align: center; }
+        .kop-tengah h3 { margin: 0; font-size: 13px; }
+        .kop-tengah h4 { margin: 2px 0; font-size: 12px; }
+        .kop-tengah p { margin: 2px 0; font-size: 12px; font-weight: bold; }
+        
+        .kop-kanan { width: 220px; padding: 0 !important; }
+        .kop-kanan table { width: 100%; border-collapse: collapse; }
+        .kop-kanan table td { border: none; border-bottom: 1px solid black; padding: 2px 4px; font-size: 10px; }
+        .kop-kanan table tr:last-child td { border-bottom: none; }
+
+        .info-umum { margin-bottom: 12px; font-size: 11px; }
+        
+        .tabel-data {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-bottom: 15px;
+        }
+        .tabel-data th, .tabel-data td {
+            border: 1px solid black;
+            padding: 4px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .tabel-data th { font-weight: bold; }
+        .tabel-data td.text-left { text-align: left; }
+
+        .pelaksana-container { margin-top: 20px; font-size: 12px; }
+        .pelaksana-row { display: flex; margin-bottom: 4px; }
+        .pelaksana-label { width: 200px; font-weight: bold; }
+        .pelaksana-sep { width: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- KOP SURAT -->
+    <table class="kop-surat">
+        <tr>
+            <td rowspan="3" class="kop-logo">
+                <img src="file:///android_asset/flutter_assets/assets/logo.png" alt="Logo">
+            </td>
+            <td colspan="2" class="kop-tengah">
+                <h3>BADAN RISET DAN INOVASI NASIONAL</h3>
+                <h4>DIREKTORAT PENGELOLAAN FASILITAS</h4>
+                <h4>KETENAGANUKLIRAN</h4>
+            </td>
+            <td rowspan="2" class="kop-kanan">
+                <table>
+                    <tr><td style="width: 50px;">Nomor</td><td>: R 004-T.139/II.6.5/ITRR 1-V/IN 02 04/2024</td></tr>
+                    <tr><td>No, Edisi/Revisi</td><td>: 1/0</td></tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2" class="kop-tengah"><p>FORM PENGUJIAN GENSET TANPA BEBAN</p></td>
+        </tr>
+        <tr>
+            <td colspan="2" class="kop-tengah"></td>
+            <td class="kop-kanan">
+                <table>
+                    <tr><td style="width: 50px;">Tgl. Berlaku</td><td>: 25 Januari 2024</td></tr>
+                    <tr><td>Halaman</td><td>: 1 dari 1</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <!-- INFO UMUM -->
+    <div class="info-umum">
+        Tanggal: {{TANGGAL}} <br>
+        Gedung: {{GEDUNG}}
+    </div>
+
+    <!-- TABEL A: SEBELUM RUNNING -->
+    <div style="font-weight: bold; margin-bottom: 4px;">A. Pemeriksaan Sebelum Running Test</div>
+    <table class="tabel-data">
+        <thead>
+            <tr>
+                <th style="width: 50%;">Item</th>
+                <th style="width: 50%;">Kondisi / Nilai</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{TABEL_SEBELUM}}
+        </tbody>
+    </table>
+
+    <!-- TABEL B: SAAT RUNNING -->
+    <div style="font-weight: bold; margin-bottom: 4px; margin-top: 15px;">B. Pemeriksaan Saat Running Test</div>
+    <table class="tabel-data">
+        <thead>
+            <tr>
+                <th style="width: 50%;">Item</th>
+                <th style="width: 50%;">Nilai</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{TABEL_SAAT}}
+        </tbody>
+    </table>
+
+    <!-- PELAKSANA & CATATAN -->
+    <div class="pelaksana-container">
+        <div style="font-weight: bold; margin-bottom: 4px;">Pelaksana:</div>
+        {{PELAKSANA}}
+        <div style="margin-top: 10px;">Catatan: {{CATATAN}}</div>
+    </div>
+
+</body>
+</html>

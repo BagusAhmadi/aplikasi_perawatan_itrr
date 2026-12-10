@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'genset/pdf_blanko_generator.dart';
+import 'genset/genset_html_generator.dart'; // <-- Import generator HTML Genset
+import 'genset/genset_model.dart';
+import 'fume_hood/fume_hood_html_generator.dart'; 
 import 'genset/pdf_preview_screen.dart';
-import 'fume_hood/fume_hood_html_generator.dart'; // <-- Import generator HTML Fume Hood
 import 'global_riwayat_screen.dart';
 
 class CetakBlankoScreen extends StatefulWidget {
@@ -190,10 +191,27 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
                         
                         try {
                           if (_selectedJenis == 'Uji running tanpa beban 15 menit') {
-                            // LOGIKA CETAK BLANKO GENSET
+                            // LOGIKA CETAK BLANKO GENSET (HTML)
                             String gedung = _selectedSSK!.contains('GD 11') ? 'Gedung 11' : 'Gedung 13';
                             
-                            final pdfBytes = await PdfBlankoGenerator.buatBlanko(gedung: gedung);
+                            // Buat dummy data untuk blanko
+                            final dummyData = GensetModel(
+                              id: '',
+                              tanggal: DateTime.now(),
+                              gedung: gedung,
+                              radioSebelum: {
+                                'Level Oli Mesin': '', 'Pemanas Oli': '', 'Air Radiator': '', 
+                                'Van Belt': '', 'Bahan Bakar/Solar': '', 'Level Air Accu': '',
+                              },
+                              angkaSaat: {},
+                              pelaksana: [],
+                              catatan: '',
+                            );
+
+                            final pdfBytes = await GensetHtmlGenerator.generatePdf(
+                              data: dummyData, 
+                              isBlanko: true, // Set mode blanko
+                            );
                             
                             if (!mounted) return;
                             setState(() => _isLoading = false);
@@ -208,10 +226,10 @@ class _CetakBlankoScreenState extends State<CetakBlankoScreen> {
                               ),
                             );
                           } else if (_selectedJenis == 'Laju aliran udara') {
-                            // LOGIKA CETAK BLANKO FUME HOOD (MENGGUNAKAN HTML GENERATOR)
+                            // LOGIKA CETAK BLANKO FUME HOOD (HTML)
                             final pdfBytes = await FumeHoodHtmlGenerator.generatePdf(
-                              dataIsian: {}, // Kosongkan data untuk blanko
-                              isBlanko: true, // Set mode blanko (kosongan)
+                              dataIsian: {}, 
+                              isBlanko: true, 
                             );
 
                             if (!mounted) return;

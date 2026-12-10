@@ -64,6 +64,7 @@ flutter:
   assets:
     - assets/logo.png
     - assets/fume_hood_template.html # <-- TAMBAHKAN INI
+    - assets/genset_template.html
   fonts:
     - family: Times
       fonts:
