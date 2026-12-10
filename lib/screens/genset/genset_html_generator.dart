@@ -15,17 +15,18 @@ class GensetHtmlGenerator {
     final String htmlTemplate = await rootBundle.loadString('assets/genset_template.html');
     String finalHtml = htmlTemplate;
 
-    // 2. Siapkan Data
-    String tanggal = DateFormat('dd/MM/yyyy').format(data.tanggal);
-    String gedung = data.gedung;
+    // 2. Siapkan Data Dasar
+    // Jika blanko, kosongkan tanggal dan gedung
+    String tanggal = isBlanko ? '' : DateFormat('dd/MM/yyyy').format(data.tanggal);
+    String gedung = isBlanko ? '' : data.gedung;
 
     // 3. Buat Baris Tabel A (Sebelum)
     String tabelSebelum = "";
     data.radioSebelum.forEach((key, value) {
-      tabelSebelum += "<tr><td class='text-left'>$key</td><td>${value.toUpperCase()}</td></tr>";
+      tabelSebelum += "<tr><td class='text-left'>$key</td><td>${isBlanko ? '' : value.toUpperCase()}</td></tr>";
     });
-    tabelSebelum += "<tr><td class='text-left'>Battery Charger</td><td>${data.angkaSaat['Battery Charger'] ?? '-'}</td></tr>";
-    tabelSebelum += "<tr><td class='text-left'>Tegangan Battery</td><td>${data.angkaSaat['Tegangan Battery'] ?? '-'}</td></tr>";
+    tabelSebelum += "<tr><td class='text-left'>Battery Charger</td><td>${isBlanko ? '' : (data.angkaSaat['Battery Charger'] ?? '-')}</td></tr>";
+    tabelSebelum += "<tr><td class='text-left'>Tegangan Battery</td><td>${isBlanko ? '' : (data.angkaSaat['Tegangan Battery'] ?? '-')}</td></tr>";
 
     // 4. Buat Baris Tabel B (Saat Running)
     String tabelSaat = "";
@@ -35,28 +36,41 @@ class GensetHtmlGenerator {
       'Temperatur Air Cooler', 'Temperatur Oli'
     ];
     for (var key in itemsSaat) {
-      tabelSaat += "<tr><td class='text-left'>$key</td><td>${data.angkaSaat[key] ?? '-'}</td></tr>";
+      tabelSaat += "<tr><td class='text-left'>$key</td><td>${isBlanko ? '' : (data.angkaSaat[key] ?? '-')}</td></tr>";
     }
 
     // 5. Buat Baris Pelaksana
     String htmlPelaksana = "";
-    for (int i = 0; i < data.pelaksana.length; i++) {
-      String nama = data.pelaksana[i];
-      if (nama.startsWith('Koordinator:')) {
-        nama = nama.replaceFirst('Koordinator:', '').trim();
-        htmlPelaksana += "<div class='pelaksana-row'><div class='pelaksana-label'>Koordinator Pelaksana Fungsi</div><div class='pelaksana-sep'>:</div><div>$nama</div></div>";
-      } else {
-        htmlPelaksana += "<div class='pelaksana-row'><div class='pelaksana-label'>Pelaksana ${i + 1}</div><div class='pelaksana-sep'>:</div><div>$nama</div></div>";
+    if (isBlanko) {
+      // Jika blanko, buat 5 baris kosong dengan label
+      htmlPelaksana = """
+        <div class='pelaksana-row'><div class='pelaksana-label'>Pelaksana 1</div><div class='pelaksana-sep'>:</div><div>&nbsp;</div></div>
+        <div class='pelaksana-row'><div class='pelaksana-label'>Pelaksana 2</div><div class='pelaksana-sep'>:</div><div>&nbsp;</div></div>
+        <div class='pelaksana-row'><div class='pelaksana-label'>Pelaksana 3</div><div class='pelaksana-sep'>:</div><div>&nbsp;</div></div>
+        <div class='pelaksana-row'><div class='pelaksana-label'>Pelaksana 4</div><div class='pelaksana-sep'>:</div><div>&nbsp;</div></div>
+        <div class='pelaksana-row'><div class='pelaksana-label'>Koordinator Pelaksana Fungsi</div><div class='pelaksana-sep'>:</div><div>&nbsp;</div></div>
+      """;
+    } else {
+      // Jika data asli, ambil dari database
+      for (int i = 0; i < data.pelaksana.length; i++) {
+        String nama = data.pelaksana[i];
+        if (nama.startsWith('Koordinator:')) {
+          nama = nama.replaceFirst('Koordinator:', '').trim();
+          htmlPelaksana += "<div class='pelaksana-row'><div class='pelaksana-label'>Koordinator Pelaksana Fungsi</div><div class='pelaksana-sep'>:</div><div>$nama</div></div>";
+        } else {
+          htmlPelaksana += "<div class='pelaksana-row'><div class='pelaksana-label'>Pelaksana ${i + 1}</div><div class='pelaksana-sep'>:</div><div>$nama</div></div>";
+        }
       }
     }
 
-    // 6. Ganti Placeholder
+    // 6. Ganti Placeholder di HTML
     finalHtml = finalHtml.replaceAll('{{TANGGAL}}', tanggal);
     finalHtml = finalHtml.replaceAll('{{GEDUNG}}', gedung);
     finalHtml = finalHtml.replaceAll('{{TABEL_SEBELUM}}', tabelSebelum);
     finalHtml = finalHtml.replaceAll('{{TABEL_SAAT}}', tabelSaat);
     finalHtml = finalHtml.replaceAll('{{PELAKSANA}}', htmlPelaksana);
-    finalHtml = finalHtml.replaceAll('{{CATATAN}}', data.catatan.isEmpty ? '-' : data.catatan);
+    // Jika blanko, catatan dikosongkan juga
+    finalHtml = finalHtml.replaceAll('{{CATATAN}}', isBlanko ? '' : (data.catatan.isEmpty ? '-' : data.catatan));
 
     // 7. Konversi ke PDF
     final converter = FlutterNativeHtmlToPdf();
