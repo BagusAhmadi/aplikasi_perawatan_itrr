@@ -173,6 +173,7 @@ class GensetDatabase {
 
     List<String> conditions = [];
 
+    // Filter Tanggal
     if (filterTanggal != null) {
       final start = DateTime(filterTanggal.year, filterTanggal.month, filterTanggal.day);
       final end = start.add(const Duration(days: 1));
@@ -181,6 +182,7 @@ class GensetDatabase {
       whereArgs.add(end.toIso8601String());
     }
 
+    // Filter Bulan
     if (filterBulan != null && filterTahun != null) {
       final start = DateTime(filterTahun, filterBulan, 1);
       final end = DateTime(filterTahun, filterBulan + 1, 1);
@@ -189,11 +191,32 @@ class GensetDatabase {
       whereArgs.add(end.toIso8601String());
     }
 
+    // Filter Gedung / Jenis Pengujian
     if (filterGedungList != null && filterGedungList.isNotEmpty) {
       if (!filterGedungList.contains('semua')) {
-        final placeholders = List.filled(filterGedungList.length, '?').join(',');
-        conditions.add('gedung IN ($placeholders)');
-        whereArgs.addAll(filterGedungList);
+        List<String> tempatList = [];
+        bool isFumeHood = false;
+
+        for (String filter in filterGedungList) {
+          if (filter.contains('fume hood')) {
+            isFumeHood = true;
+          } else {
+            tempatList.add(filter);
+          }
+        }
+
+        // Jika ada filter Fume Hood
+        if (isFumeHood) {
+          conditions.add('jenis_pengujian = ?');
+          whereArgs.add('Fume Hood');
+        }
+
+        // Jika ada filter Gedung Genset (GD 11 / GD 13)
+        if (tempatList.isNotEmpty) {
+          final placeholders = List.filled(tempatList.length, '?').join(',');
+          conditions.add('gedung IN ($placeholders)');
+          whereArgs.addAll(tempatList);
+        }
       }
     }
 
@@ -208,6 +231,7 @@ class GensetDatabase {
 
     if (maps.isEmpty) return null;
 
+    // Membuat file database sementara untuk diekspor
     final tempDir = await getTemporaryDirectory();
     final tempPath = join(tempDir.path, 'ekspor_genset.db');
     

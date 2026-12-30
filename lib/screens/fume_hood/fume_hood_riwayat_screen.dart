@@ -4,8 +4,8 @@ import '../genset/genset_model.dart';
 import '../genset/genset_database.dart';
 import '../genset/genset_riwayat_logic.dart';
 import '../genset/pdf_preview_screen.dart';
-import 'fume_hood_html_generator.dart';
-import '../../widgets/global_riwayat_widget.dart'; // <-- IMPORT WIDGET GLOBAL
+import 'fume_hood_html_generator.dart'; 
+import '../../widgets/global_riwayat_widget.dart'; 
 
 class FumeHoodRiwayatScreen extends StatefulWidget {
   const FumeHoodRiwayatScreen({super.key});
@@ -34,7 +34,7 @@ class _FumeHoodRiwayatScreenState extends State<FumeHoodRiwayatScreen> {
     });
   }
 
-  // Fungsi untuk membuka PDF (dipanggil oleh Widget Global)
+  // Fungsi Buka PDF (Dipanggil oleh Widget Global)
   Future<void> _bukaPdf(GensetModel item) async {
     try {
       Map<String, String> dataIsian = Map<String, String>.from(item.angkaSaat);
@@ -48,18 +48,30 @@ class _FumeHoodRiwayatScreenState extends State<FumeHoodRiwayatScreen> {
         }
       }
 
-      final pdfBytes = await FumeHoodHtmlGenerator.generatePdf(dataIsian: dataIsian, isBlanko: false);
+      final pdfBytes = await FumeHoodHtmlGenerator.generatePdf(
+        dataIsian: dataIsian, 
+        isBlanko: false
+      );
 
       if (!mounted) return;
-      await Navigator.push(context, MaterialPageRoute(
-        builder: (context) => PdfPreviewScreen(pdfBytes: pdfBytes, fileName: 'Laporan_${item.id}.pdf')
-      ));
+      await Navigator.push(
+        context, 
+        MaterialPageRoute(
+          builder: (context) => PdfPreviewScreen(
+            pdfBytes: pdfBytes, 
+            fileName: 'Laporan_${item.id}.pdf'
+          )
+        )
+      );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal membuka PDF: $e')));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal membuka PDF: $e'), backgroundColor: Colors.red),
+      );
     }
   }
 
-  // Fungsi hapus (dipanggil oleh Widget Global)
+  // Fungsi Hapus (Dipanggil oleh Widget Global)
   Future<void> _hapusData(GensetModel item) async {
     final berhasil = await GensetRiwayatLogic.konfirmasiHapus(context, item);
     if (berhasil) _loadData();
@@ -69,14 +81,38 @@ class _FumeHoodRiwayatScreenState extends State<FumeHoodRiwayatScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
 
-    // PANGGIL WIDGET GLOBAL
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: GlobalRiwayatWidget(
-        dataList: _dataFumeHood,
-        onBukaPdf: _bukaPdf,
-        onHapus: _hapusData,
-        onRefresh: _loadData,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // TOMBOL EKSPOR
+          Align(
+            alignment: Alignment.centerRight,
+            child: ElevatedButton.icon(
+              onPressed: () => GensetRiwayatLogic.mulaiEksporDatabase(
+                context, 
+                _loadData,
+                filterGedung: 'fume hood gedung 13', // <-- Filter Spesifik
+              ),
+              icon: const Icon(Icons.save_alt),
+              label: const Text('Ekspor DB (Fume Hood)'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blueGrey[700],
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // KALENDER GLOBAL
+          GlobalRiwayatWidget(
+            dataList: _dataFumeHood,
+            onBukaPdf: _bukaPdf,
+            onHapus: _hapusData,
+            onRefresh: _loadData,
+          ),
+        ],
       ),
     );
   }
