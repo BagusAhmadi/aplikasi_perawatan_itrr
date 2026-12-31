@@ -103,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         appBar: AppBar(
-          title: const Text('Aplikasi Perawatan'),
+          title: const Text('Aplikasi Perawatan DPFK'),
           backgroundColor: const Color(0xFF3F51B5),
           foregroundColor: Colors.white,
         ),
