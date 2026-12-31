@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../../widgets/global_widgets.dart'; // <-- Import global widgets
 import 'genset_model.dart';
 import 'genset_database.dart';
-import 'pdf_generator.dart';
+import 'genset_html_generator.dart';
 import 'genset_pelaksana_section.dart';
 import 'pdf_preview_screen.dart';
 
@@ -32,7 +32,7 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
   };
 
   final Map<String, String> _angkaValues = {
-    'Battery Charger': '', 
+    'Battery Charger': '',
     'Tegangan Battery': '',
     'Tegangan Output F/F': '', 'Tegangan Output F/N': '',
     'Frekuensi': '', 'Cos Phi': '', 'Rpm Motor': '',
@@ -42,22 +42,23 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
 
   final Map<String, TextEditingController> _angkaControllers = {};
 
-  final List<TextEditingController> _pelaksanaControllers = List.generate(4, (index) => TextEditingController());
+  final List<TextEditingController> _pelaksanaControllers =
+      List.generate(4, (index) => TextEditingController());
   final TextEditingController _koordinatorController = TextEditingController();
   final TextEditingController _catatanController = TextEditingController();
 
   bool _isSaving = false;
-  
+
   bool _isHourMeterLocked = false;
   String? _hourMeterOffSebelumnya;
   bool _isLoadingHourMeter = false;
 
-  bool _isFormValid = false; 
+  bool _isFormValid = false;
 
   @override
   void initState() {
     super.initState();
-    
+
     _pilihanGedung = widget.gedungSSK.replaceAll(' ', '_');
 
     for (var key in _angkaValues.keys) {
@@ -82,9 +83,9 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
   void _resetForm() {
     setState(() {
       _tanggalTerpilih = DateTime.now();
-      
+
       _radioValues.updateAll((key, value) => 'baik');
-      
+
       for (var key in _angkaValues.keys) {
         _angkaValues[key] = '';
         _angkaControllers[key]?.clear();
@@ -94,10 +95,10 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
       _koordinatorController.clear();
       _catatanController.clear();
 
-      _isFormValid = false; 
+      _isFormValid = false;
     });
-    
-    _cekHourMeterSebelumnya(); 
+
+    _cekHourMeterSebelumnya();
   }
 
   // ==========================================
@@ -123,7 +124,7 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
   Future<void> _cekHourMeterSebelumnya() async {
     setState(() {
       _isLoadingHourMeter = true;
-      _isHourMeterLocked = false; 
+      _isHourMeterLocked = false;
       _hourMeterOffSebelumnya = null;
       _angkaValues['Hour meter ON'] = '';
       _angkaControllers['Hour meter ON']?.clear();
@@ -164,7 +165,10 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
 
     setState(() => _isSaving = true);
     try {
-      List<String> daftarPelaksana = _pelaksanaControllers.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList();
+      List<String> daftarPelaksana = _pelaksanaControllers
+          .map((c) => c.text.trim())
+          .where((t) => t.isNotEmpty)
+          .toList();
       if (_koordinatorController.text.trim().isNotEmpty) {
         daftarPelaksana.add('Koordinator: ${_koordinatorController.text.trim()}');
       }
@@ -180,11 +184,11 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
       );
 
       await GensetDatabase.simpan(dataBaru);
-      
+
       if (!mounted) return;
       setState(() => _isSaving = false);
 
-      final pdfBytes = await PdfGenerator.buatPdf(dataBaru);
+      final pdfBytes = await GensetHtmlGenerator.generatePdf(data: dataBaru);
       if (!mounted) return;
 
       await Navigator.push(
@@ -200,11 +204,12 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
       if (mounted) {
         _resetForm();
       }
-
     } catch (e) {
       setState(() => _isSaving = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
     }
   }
 
@@ -223,20 +228,24 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
           // --- SECTION TANGGAL ---
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: Colors.grey[300]!), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: Colors.grey[300]!),
+              borderRadius: BorderRadius.circular(8),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const GlobalFormLabel('PILIH TANGGAL'), // Pakai Global
+                const GlobalFormLabel('PILIH TANGGAL'),
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
                     onPressed: () async {
                       final picked = await showDatePicker(
-                        context: context, 
-                        initialDate: _tanggalTerpilih, 
-                        firstDate: DateTime(2020), 
+                        context: context,
+                        initialDate: _tanggalTerpilih,
+                        firstDate: DateTime(2020),
                         lastDate: DateTime(2030),
                       );
                       if (picked != null) {
@@ -265,17 +274,28 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
           // --- SECTION GEDUNG ---
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: Colors.grey[300]!), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: Colors.grey[300]!),
+              borderRadius: BorderRadius.circular(8),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const GlobalFormLabel('GEDUNG PENGUJIAN'), // Pakai Global
+                const GlobalFormLabel('GEDUNG PENGUJIAN'),
                 const SizedBox(height: 8),
                 Row(
                   children: [
                     const Icon(Icons.lock, color: Colors.blueGrey, size: 20),
                     const SizedBox(width: 8),
-                    Text(namaGedungTampil, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    Text(
+                      namaGedungTampil,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -286,20 +306,31 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
           // --- SECTION SEBELUM RUNNING ---
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: Colors.grey[300]!), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: Colors.grey[300]!),
+              borderRadius: BorderRadius.circular(8),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('PEMERIKSAAN SEBELUM RUNNING TEST GENSET', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF3F51B5))),
+                const Text(
+                  'PEMERIKSAAN SEBELUM RUNNING TEST GENSET',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: Color(0xFF3F51B5),
+                  ),
+                ),
                 const Divider(),
                 const SizedBox(height: 8),
-                
-                ..._radioValues.keys.map((key) => GlobalRadioRow( // Pakai Global
+
+                ..._radioValues.keys.map((key) => GlobalRadioRow(
                   label: key,
                   groupValue: _radioValues[key]!,
                   onChanged: (val) => setState(() => _radioValues[key] = val!),
                 )),
-                GlobalNumberField( // Pakai Global
+                GlobalNumberField(
                   label: 'Battery Charger',
                   controller: _angkaControllers['Battery Charger'],
                   onChanged: (val) {
@@ -307,7 +338,7 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
                     _cekValidasi();
                   },
                 ),
-                GlobalNumberField( // Pakai Global
+                GlobalNumberField(
                   label: 'Tegangan Battery',
                   controller: _angkaControllers['Tegangan Battery'],
                   onChanged: (val) {
@@ -323,33 +354,53 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
           // --- SECTION SAAT RUNNING ---
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: Colors.white, border: Border.all(color: Colors.grey[300]!), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: Colors.grey[300]!),
+              borderRadius: BorderRadius.circular(8),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('PEMERIKSAAN SAAT RUNNING TEST GENSET', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF3F51B5))),
+                const Text(
+                  'PEMERIKSAAN SAAT RUNNING TEST GENSET',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: Color(0xFF3F51B5),
+                  ),
+                ),
                 const Divider(),
                 const SizedBox(height: 8),
 
-                ...['Tegangan Output F/F', 'Tegangan Output F/N', 'Frekuensi', 'Cos Phi', 
-                'Rpm Motor'].map((key) => GlobalNumberField( // Pakai Global
-                  label: key,
-                  controller: _angkaControllers[key],
-                  onChanged: (val) {
-                    _angkaValues[key] = val;
-                    _cekValidasi();
-                  },
-                )),
-                
-                GlobalNumberField( // Pakai Global
+                ...['Tegangan Output F/F', 'Tegangan Output F/N', 'Frekuensi', 'Cos Phi', 'Rpm Motor']
+                    .map((key) => GlobalNumberField(
+                          label: key,
+                          controller: _angkaControllers[key],
+                          onChanged: (val) {
+                            _angkaValues[key] = val;
+                            _cekValidasi();
+                          },
+                        )),
+
+                GlobalNumberField(
                   label: 'Hour meter ON',
                   controller: _angkaControllers['Hour meter ON'],
-                  onChanged: _isHourMeterLocked ? null : (val) {
-                    _angkaValues['Hour meter ON'] = val;
-                    _cekValidasi();
-                  },
+                  onChanged: _isHourMeterLocked
+                      ? null
+                      : (val) {
+                          _angkaValues['Hour meter ON'] = val;
+                          _cekValidasi();
+                        },
                   bottomWidget: _isLoadingHourMeter
-                      ? const Padding(padding: EdgeInsets.all(8.0), child: SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2)))
+                      ? const Padding(
+                          padding: EdgeInsets.all(8.0),
+                          child: SizedBox(
+                            height: 16,
+                            width: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
                       : Row(
                           children: [
                             Checkbox(
@@ -372,15 +423,22 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
                             ),
                             Expanded(
                               child: Text(
-                                _hourMeterOffSebelumnya == null ? 'Tidak ada data OFF sebelumnya' : 'Gunakan Hour meter OFF sebelumnya (${_hourMeterOffSebelumnya})',
-                                style: TextStyle(fontSize: 12, color: _hourMeterOffSebelumnya == null ? Colors.grey : Colors.black87),
+                                _hourMeterOffSebelumnya == null
+                                    ? 'Tidak ada data OFF sebelumnya'
+                                    : 'Gunakan Hour meter OFF sebelumnya (${_hourMeterOffSebelumnya})',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: _hourMeterOffSebelumnya == null
+                                      ? Colors.grey
+                                      : Colors.black87,
+                                ),
                               ),
                             ),
                           ],
                         ),
                 ),
 
-                GlobalNumberField( // Pakai Global
+                GlobalNumberField(
                   label: 'Hour meter OFF',
                   controller: _angkaControllers['Hour meter OFF'],
                   onChanged: (val) {
@@ -388,16 +446,17 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
                     _cekValidasi();
                   },
                 ),
-                
+
                 ...['Temperatur Mesin', 'Temperatur Air Cooler', 'Temperatur Oli']
-                .map((key) => GlobalNumberField( // Pakai Global
-                  label: key, 
-                  controller: _angkaControllers[key],
-                  onChanged: (val) {
-                    _angkaValues[key] = val;
-                    _cekValidasi();
-                  },
-                )).toList(),
+                    .map((key) => GlobalNumberField(
+                          label: key,
+                          controller: _angkaControllers[key],
+                          onChanged: (val) {
+                            _angkaValues[key] = val;
+                            _cekValidasi();
+                          },
+                        ))
+                    .toList(),
               ],
             ),
           ),
@@ -412,7 +471,7 @@ class _GensetFormScreenState extends State<GensetFormScreen> {
 
           // --- TOMBOL SIMPAN ---
           const SizedBox(height: 24),
-          GlobalSubmitButton( // Pakai Global
+          GlobalSubmitButton(
             text: 'Simpan ke Riwayat',
             isLoading: _isSaving,
             onPressed: _isFormValid ? _simpanData : null,
